@@ -1,19 +1,219 @@
-# The plan for the whole video, and the only place narration is written.
-# Format and rules: .claude/skills/generate-video/SKILL.md   Finished example: examples/demo/
-title = ""
-minutes = 4
+# Based on arXiv:2606.19162v2 (20 Dec 2026).
+# Schematic geometric visuals are illustrative, not experimental image samples.
+title = "The reward was in your data all along"
+minutes = 3
 
-# How Kokoro should say things. Captions keep the written form.
 [pronounce]
-# RLHF = "R L H F"
+"RL" = "R L"
+"FID" = "F I D"
+"SiT" = "sit"
+"JiT" = "jit"
+"REPA" = "repa"
+"RAE" = "R A E"
+"DINOv3" = "dino version three"
+"KL" = "K L"
 
-# [[chapter]]
-# id = "01_hook"              # matches video/chapters/01_hook.py
-#
-# [[chapter.beat]]
-# id = "guess"                # used as: with self.beat("guess") as t:
-# say = "One idea, one or two short sentences."
-# show = "what moves on screen, and why that explains the sentence"
-# kind = "live"               # live | picture | equation | text
-# ask = true                  # optional: viewer predicts; adds a short pause
-# source = "Table 1"          # required if `say` has a number; use "illustrative" for toy numbers
+[[chapter]]
+id = "01_puzzle"
+
+[[chapter.beat]]
+id = "puzzle"
+say = "Two generators start from the same noise. One learns the training rule well, yet its pictures still miss important details."
+show = "Two parallel streams of particles move from noise toward structured clusters; the right stream drifts off target."
+kind = "picture"
+
+[[chapter.beat]]
+id = "question"
+say = "If training already uses real images, why do we need extra rewards to make generated images look real?"
+show = "Camera focuses on the gap between the two output clouds."
+kind = "live"
+ask = true
+
+[[chapter.beat]]
+id = "proxy"
+say = "Flow matching predicts how samples should move. It scores a velocity prediction, not the final picture's realism."
+show = "Velocity arrows appear; a measuring gauge tracks the arrows, while target cluster remains separated."
+kind = "picture"
+
+[[chapter.beat]]
+id = "gap"
+say = "A small prediction error doesn't guarantee the final distribution is the one we want."
+show = "A slider lowers arrow error but the generated point cloud still misses the target."
+kind = "live"
+
+[[chapter.beat]]
+id = "turn"
+say = "This paper's bet: perhaps the missing reward was hiding in the training data all along."
+show = "Real data points light up as the original synthetic cloud is compared to them."
+kind = "live"
+
+[[chapter]]
+id = "02_mismatch"
+
+[[chapter.beat]]
+id = "training"
+say = "Imagine teaching a model to follow thousands of tiny arrows from noise toward an image."
+show = "A dot follows a curved field of velocity arrows."
+kind = "picture"
+
+[[chapter.beat]]
+id = "local"
+say = "The training loss penalizes arrow error at sampled points, one local prediction at a time."
+show = "The tracker reduces local arrow error and its gauge falls."
+kind = "live"
+
+[[chapter.beat]]
+id = "global"
+say = "But at inference, those arrows are integrated into an entire journey. Small errors can compound into a different destination."
+show = "The endpoint of an animated trajectory misses the green data cluster."
+kind = "live"
+
+[[chapter.beat]]
+id = "ask"
+say = "What should we measure instead: the individual arrows, or where the generated samples actually land?"
+show = "The orange destination cloud and green data cloud pulse in opposition."
+kind = "live"
+ask = true
+
+[[chapter.beat]]
+id = "answer"
+say = "The authors argue for a reward on generated outputs themselves, using real data as the reference."
+show = "The local-loss gauge fades while a data-versus-model distance visibly shrinks."
+kind = "picture"
+
+[[chapter]]
+id = "03_discriminator"
+
+[[chapter.beat]]
+id = "two"
+say = "Start with two groups: real images from the dataset, and generated images from the base model."
+show = "Green dots for real data and orange dots for model outputs appear in a semantic feature space."
+kind = "picture"
+
+[[chapter.beat]]
+id = "features"
+say = "Send both through a frozen image encoder. It converts images into features that capture meaningful visual structure."
+show = "Points are pulled through a labeled representation window into two feature clusters."
+kind = "live"
+
+[[chapter.beat]]
+id = "classifier"
+say = "Train a discriminator to tell which feature vectors came from real data."
+show = "A separating line rotates between the two clusters."
+kind = "live"
+
+[[chapter.beat]]
+id = "guess"
+say = "Suppose a generated image looks more like the real group. What happens to its discriminator score?"
+show = "An orange sample moves toward the green cluster and a score bar tracks it."
+kind = "live"
+ask = true
+
+[[chapter.beat]]
+id = "signal"
+say = "Its score rises. That gives us an automatically learned signal, with no human preference labels."
+show = "The sample score grows while a human-rating icon fades away."
+kind = "live"
+
+[[chapter]]
+id = "04_reward"
+
+[[chapter.beat]]
+id = "logit"
+say = "Here is the clever part: use the discriminator's logit, before the sigmoid, as the reward."
+show = "A changing discriminator probability is mapped to an increasing logit curve."
+kind = "live"
+
+[[chapter.beat]]
+id = "ratio"
+say = "For an ideal discriminator, that logit estimates the log density of real data divided by model density."
+show = "A density ratio is represented by two changing population bars and a score arrow."
+kind = "equation"
+
+[[chapter.beat]]
+id = "target"
+say = "So higher reward means: move probability toward images that are common in real data but underproduced by the model."
+show = "Generated samples shift toward the green data cluster."
+kind = "live"
+
+[[chapter.beat]]
+id = "caveat"
+say = "The encoder is frozen, so this reward can only see what its features preserve."
+show = "One hidden visual defect remains uncolored while the visible features align."
+kind = "picture"
+
+[[chapter.beat]]
+id = "important"
+say = "That is both the safety rail and the limitation: meaningful features, but no guarantee of recovering the exact image distribution."
+show = "The feature-space alignment completes while a translucent unmeasured region stays visible."
+kind = "picture"
+
+[[chapter]]
+id = "05_rl"
+
+[[chapter.beat]]
+id = "fine"
+say = "Next, fine-tune the generator using reinforcement learning on its own samples, with that discriminator score as reward."
+show = "Samples cycle from a model through discriminator and back into the model."
+kind = "picture"
+
+[[chapter.beat]]
+id = "knob"
+say = "There is a second force: a K L penalty keeps the improved generator near the original model."
+show = "A slider changes reward versus staying close, and the sample cloud responds."
+kind = "live"
+
+[[chapter.beat]]
+id = "balance"
+say = "Turn reward pressure up and the generator moves toward the data. Push too far and it may drift."
+show = "The orange cluster approaches the target while a tether stretches."
+kind = "live"
+
+[[chapter.beat]]
+id = "ask"
+say = "What if we first correct realism with data, then optimize for what people prefer?"
+show = "A second preference arrow appears alongside the existing realism arrow."
+kind = "live"
+ask = true
+
+[[chapter.beat]]
+id = "stage"
+say = "The experiments suggest a better starting point for preference tuning, with fewer artifacts like oversaturation or excessive brightness."
+show = "An artifact gauge recedes while the data-aligned cluster remains steady."
+kind = "picture"
+
+[[chapter]]
+id = "06_results"
+
+[[chapter.beat]]
+id = "fid"
+say = "On the SiT backbone, guidance-free FID drops from 9.38 to 2.62 after discriminator-guided R L."
+show = "A horizontal pair of FID bars animates from 9.38 to 2.62."
+kind = "live"
+source = "Abstract, SiT guidance-free FID"
+
+[[chapter.beat]]
+id = "semantic"
+say = "On the same backbone, DINOv3 semantic-space Fréchet distance falls from 88.2 to 19.3."
+show = "A second pair of bars shrinks from 88.2 to 19.3."
+kind = "live"
+source = "Abstract, SiT DINOv3 semantic-space FD"
+
+[[chapter.beat]]
+id = "backbones"
+say = "The authors report improvements across SiT, JiT, REPA, and RAE, even without training the discriminator on human preferences."
+show = "Four named model tiles light up as the lower-distance direction appears."
+kind = "picture"
+
+[[chapter.beat]]
+id = "limits"
+say = "These are image-generation results, not a universal promise. The quality of the frozen features and R L optimization still matter."
+show = "A feature-space spotlight reveals a blind spot beside the aligned cluster."
+kind = "picture"
+
+[[chapter.beat]]
+id = "finish"
+say = "The takeaway: flow matching learns a path from data, but a discriminator can turn that same data into a reward for better destinations."
+show = "A trajectory ends inside the original green data cluster; the two streams finally converge."
+kind = "live"
+
