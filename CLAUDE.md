@@ -1,7 +1,8 @@
 # Paper to video
 
 This repo turns a research paper into a short, visual, narrated explainer.
-**The deliverable is always `out/final/video.mp4`.** To make one, use the `generate-video` skill.
+**The deliverable is always `out/final/video.mp4`.** To make one, invoke the `generate-video` skill with the paper's
+URL and any length or focus as its arguments. It fetches the paper and prepares everything before you start.
 
 - Your work goes in `video/`: `storyboard.toml`, and one file per chapter in `video/chapters/`.
 - `kit/` is shared tooling: rendering, Kokoro narration, captions, layout checks, house style. Use it as is.

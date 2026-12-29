@@ -7,8 +7,8 @@ class Chapter(Narrated):
         paint(eq, t=PURPLE, t_2=PURPLE)
         with self.beat("formula") as t:
             self.play(Write(eq), run_time=0.5 * t)
-            self.play(Indicate(eq.select("t"), scale_factor=1.5, color=PURPLE),
-                      Indicate(eq.select("t_2"), scale_factor=1.5, color=PURPLE), run_time=0.3 * t)
+            self.play(Indicate(eq.select("t"), scale_factor=1.2, color=PURPLE),
+                      Indicate(eq.select("t_2"), scale_factor=1.2, color=PURPLE), run_time=0.3 * t)
 
         self.play(eq.animate.scale(0.7).to_edge(UP, buff=0.4), run_time=0.5)
         temp, gap = ValueTracker(2.0), ValueTracker(0.5)

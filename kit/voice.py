@@ -1,6 +1,8 @@
 """Kokoro text-to-speech, cached by text, plus a speech-to-text check of the result."""
 
+import contextlib
 import difflib
+import fcntl
 import hashlib
 import json
 import os
@@ -48,6 +50,15 @@ def ensure_models():
             Path(tmp).unlink(missing_ok=True)
 
 
+@contextlib.contextmanager
+def _turn():
+    """One voice job at a time, so a draft waits for the background run instead of racing it."""
+    BUILD.mkdir(parents=True, exist_ok=True)
+    with (BUILD / "voice.lock").open("w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 def wav_path(beat):
     key = hashlib.sha256(f"{VOICE}|{SPEED}|{beat.spoken}".encode()).hexdigest()[:16]
     return AUDIO / f"{key}.wav"
@@ -78,6 +89,13 @@ def _synthesize(job):
 def synthesize(beats, workers=2):
     """Make every missing clip. Returns how many were new."""
     AUDIO.mkdir(parents=True, exist_ok=True)
+    if all(wav_path(b).exists() for b in beats):
+        return 0
+    with _turn():
+        return _synthesize_missing(beats, workers)
+
+
+def _synthesize_missing(beats, workers):
     jobs = {str(wav_path(b)): b.spoken for b in beats if not wav_path(b).exists()}
     if not jobs:
         return 0
@@ -93,8 +111,7 @@ def _norm(text):
     return re.sub(r"[^a-z0-9]", "", text)
 
 
-def listen(beats, threshold=0.85):
-    """Transcribe each clip and return [(score, beat, heard)] for the ones that sound wrong."""
+def _transcribe(beats):
     store = BUILD / "heard.json"
     heard = json.loads(store.read_text()) if store.exists() else {}
     todo = [b for b in beats if wav_path(b).name not in heard]
@@ -112,6 +129,13 @@ def listen(beats, threshold=0.85):
             segments, _ = model.transcribe(resample_poly(audio, 16000, rate).astype("float32"), beam_size=1)
             heard[wav_path(b).name] = " ".join(s.text.strip() for s in segments)
         store.write_text(json.dumps(heard, indent=1))
+    return heard
+
+
+def listen(beats, threshold=0.85):
+    """Transcribe each clip and return [(score, beat, heard)] for the ones that sound wrong."""
+    with _turn():
+        heard = _transcribe(beats)
     bad = []
     for b in beats:
         got = heard[wav_path(b).name]

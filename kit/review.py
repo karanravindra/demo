@@ -1,4 +1,4 @@
-"""One contact sheet per chapter: the middle and the end of every beat."""
+"""Contact sheets: beat by beat for a chapter, or evenly through a whole video."""
 
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -36,3 +36,15 @@ def sheet(chapter, quality="draft"):
     path = out / f"{chapter}.png"
     page.save(path)
     return path.relative_to(ROOT)
+
+
+def strip(path, every=3):
+    """Frames at regular intervals, to catch what happens between the beat snapshots."""
+    out = BUILD / "review"
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("watch-*.png"):
+        old.unlink()
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(path), "-vf",
+                    f"fps=1/{every},scale={W}:{H},tile=4x8:padding=3:color=0x3a3a3a", "-fps_mode", "vfr",
+                    str(out / "watch-%d.png")], check=True)
+    return [p.relative_to(ROOT) for p in sorted(out.glob("watch-*.png"))]

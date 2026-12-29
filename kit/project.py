@@ -1,5 +1,6 @@
 """Paths and the storyboard: the single source for narration, visuals and sources."""
 
+import ast
 import os
 import re
 import tomllib
@@ -55,6 +56,7 @@ class Beat:
 class Storyboard:
     title: str
     chapters: dict  # chapter id -> list[Beat], in playback order
+    minutes: float = 4.0
 
     @property
     def beats(self):
@@ -72,7 +74,7 @@ def load():
             Beat(b["id"], ch["id"], " ".join(b["say"].split()), b.get("show", ""), b.get("kind", ""),
                  b.get("ask", False), b.get("source", ""), say_as)
             for b in ch.get("beat", [])]
-    return Storyboard(data.get("title", ""), chapters)
+    return Storyboard(data.get("title", ""), chapters, data.get("minutes", 4.0))
 
 
 def chapter_file(chapter):
@@ -109,6 +111,9 @@ def lint(board):
             errors.append(f"{symbols:.0%} of beats are equations or text; keep it under {MAX_SYMBOLS:.0%}")
         if not any(b.ask for b in board.beats):
             errors.append("no beat has `ask = true`; let the viewer predict something before you show it")
+        planned = sum(len(b.spoken.split()) for b in board.beats) / WORDS_PER_SECOND / 60
+        if not 0.7 <= planned / board.minutes <= 1.2:
+            warnings.append(f"narration is about {planned:.1f} min; the target is {board.minutes:g}")
         run = []
         for b in board.beats + [None]:
             if b and b.kind in ("equation", "text"):
@@ -118,3 +123,20 @@ def lint(board):
                 errors.append(f"{run[0]}..{run[-1]}: {len(run)} symbol-only beats in a row; put a picture between them")
             run = []
     return errors, warnings
+
+
+def check_chapter(chapter, beats):
+    """Catch syntax errors and storyboard mismatches in a second, before rendering."""
+    path = chapter_file(chapter)
+    if not path.exists():
+        return [f"{path.relative_to(ROOT)} is missing (it needs `class Chapter(Narrated)`)"]
+    try:
+        tree = ast.parse(path.read_text())
+    except SyntaxError as e:
+        return [f"{path.name} line {e.lineno}: {e.msg}"]
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "beat" and n.args]
+    if not all(isinstance(c.args[0], ast.Constant) for c in calls):
+        return []  # ids are computed, so only rendering can tell
+    used, planned = {c.args[0].value for c in calls}, {b.id for b in beats}
+    return ([f"{path.name}: beat {u!r} is not in the storyboard" for u in sorted(used - planned)]
+            + [f"{path.name}: beat {m!r} is never played" for m in sorted(planned - used)])

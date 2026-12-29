@@ -90,6 +90,7 @@ class Bars(VGroup):
     bars = Bars([.3, .5, .2], names=["A", "B", "C"], unit=4)
     self.play(*bars.to([.1, .8, .1]))                     # animate to new values
     bars.follow(lambda: policy(beta.get_value()))         # or track a ValueTracker
+    bars.place(-3, -1)                                    # put the baseline at x=-3, y=-1
     Pass `low` = the most negative value it will ever show, so names stay clear of the bars.
     """
 
@@ -115,6 +116,10 @@ class Bars(VGroup):
             self.label = (T(label, 34, color) if isinstance(label, str) else label)
             self.label.move_to([0, floor - (0.95 if names else 0.35), 0])
             self.add(self.label)
+
+    def place(self, x, y):
+        """Move so the baseline is centred at (x, y), whatever the bars' heights are."""
+        return self.shift(np.array([x, y, 0]) - self.base.get_center())
 
     def color_of(self, i):
         return self.color_[i] if isinstance(self.color_, (list, tuple)) else self.color_

@@ -1,6 +1,7 @@
 # A tiny complete project that exercises the kit. Render it with:
 #   KIT_PROJECT=examples/demo uv run python -m kit draft
-title = "Temperature, in one minute"
+title = "Temperature, in half a minute"
+minutes = 0.5
 
 [pronounce]
 LLM = "L L M"

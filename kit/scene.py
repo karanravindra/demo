@@ -14,8 +14,29 @@ SMALLEST_TEXT = 26  # font size after scaling
 SAFE_X, SAFE_Y = config.frame_width / 2 - 0.1, config.frame_height / 2 - 0.1
 
 
+def _name(text):
+    if isinstance(text, DecimalNumber):
+        return f"the number {text.get_value():.4g}"
+    return repr(getattr(text, "kit_text", None) or getattr(text, "text", type(text).__name__))
+
+
 def _texts(mob):
-    return [m for m in mob.get_family() if getattr(m, "kit_text", None) and _visible(m)]
+    """Every piece of text on show, including counters and plain Manim Text, outermost only."""
+    if getattr(mob, "kit_text", None) or isinstance(mob, (DecimalNumber, Text)):
+        return [mob] if _visible(mob) else []
+    return [t for m in mob.submobjects for t in _texts(m)]
+
+
+def _solids(mob):
+    """Filled boxes such as bars, which should not run through text."""
+    return [m for m in mob.get_family() if isinstance(m, Rectangle) and m.get_fill_opacity() > 0.5
+            and m.width * m.height > 0.02]
+
+
+def _inside(text, box):
+    """Text placed on a card or bar on purpose sits within it."""
+    return (box.get_left()[0] <= text.get_left()[0] and text.get_right()[0] <= box.get_right()[0]
+            and box.get_bottom()[1] <= text.get_bottom()[1] and text.get_top()[1] <= box.get_top()[1])
 
 
 def _visible(mob):
@@ -79,9 +100,12 @@ class Narrated(MovingCameraScene):
         for old in leaving:
             for new in arriving:
                 if _overlap(old, new) > 0.1:
-                    self._problem(f"crossfade overlap: {old.kit_text!r} fades out under {new.kit_text!r}; "
+                    self._problem(f"crossfade overlap: {_name(old)} fades out under {_name(new)}; "
                                   "use self.swap()")
         start = self.time
+        for a in anims:
+            if isinstance(a, Indicate) and a.scale_factor > 1.25:
+                self._problem(f"Indicate(scale_factor={a.scale_factor}) swells over its neighbours; use 1.2 or less")
         super().play(*args, **kwargs)
         # self.wait() also arrives here, as a Wait animation. It counts as still
         # unless something on screen is moving by itself.
@@ -121,7 +145,7 @@ class Narrated(MovingCameraScene):
 
     def _check_layout(self):
         texts = list({id(t): t for m in self.mobjects for t in _texts(m)}.values())
-        for t in texts:
+        for t in (t for t in texts if hasattr(t, "kit_size")):
             size = t.kit_size * t.height / max(t.kit_height, 1e-6)
             if size < SMALLEST_TEXT - 0.5:
                 self._problem(f"too small to read (size {size:.0f}, minimum {SMALLEST_TEXT}): {t.kit_text!r}")
@@ -132,12 +156,16 @@ class Narrated(MovingCameraScene):
                 if (m.get_right()[0] > SAFE_X or m.get_left()[0] < -SAFE_X
                         or m.get_top()[1] > SAFE_Y or m.get_bottom()[1] < -SAFE_Y):
                     inside = _texts(m)
-                    name = repr(inside[0].kit_text) if inside else type(m).__name__
+                    name = _name(inside[0]) if inside else type(m).__name__
                     self._problem(f"off screen: {name}")
         for i, a in enumerate(texts):
             for b in texts[i + 1:]:
                 if _overlap(a, b) > 0.1:
-                    self._problem(f"text overlap: {a.kit_text!r} and {b.kit_text!r}")
+                    self._problem(f"text overlap: {_name(a)} and {_name(b)}")
+        for box in {id(s): s for m in self.mobjects for s in _solids(m)}.values():
+            for t in texts:
+                if _overlap(t, box) > 0.1 and not _inside(t, box):
+                    self._problem(f"a filled box runs through {_name(t)}")
 
     def tear_down(self):
         if self._todo:

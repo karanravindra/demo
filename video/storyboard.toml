@@ -1,6 +1,7 @@
 # The plan for the whole video, and the only place narration is written.
 # Format and rules: .claude/skills/generate-video/SKILL.md   Finished example: examples/demo/
 title = ""
+minutes = 4
 
 # How Kokoro should say things. Captions keep the written form.
 [pronounce]

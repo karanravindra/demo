@@ -2,12 +2,9 @@
 
 import argparse
 import json
-import re
-import shutil
 import subprocess
 import sys
 import time
-import urllib.request
 
 from . import project
 from .project import BUILD, FINAL, ROOT
@@ -34,40 +31,30 @@ def storyboard(names=()):
     return board, {c: b for c, b in board.chapters.items() if not names or c in names}
 
 
-def cmd_setup(_):
-    problems = [f"{tool} is missing" for tool in ("pkg-config",) if not shutil.which(tool)]
-    try:
-        import manim  # noqa: F401
-        import typst  # noqa: F401
-    except ImportError as e:
-        problems.append(f"{e} (needs `brew install cairo pango pkgconf`)")
-    if problems:
-        stop("setup problems:", problems)
+def cmd_start(args):
+    from . import start
+
+    # The skill pipes the user's words in, so they never need shell quoting.
+    start.brief(" ".join(args.request) or ("" if sys.stdin.isatty() else sys.stdin.read()))
+
+
+def cmd_api(_):
+    from . import start
+
+    print(start.api())
+
+
+def cmd_warm(_):
+    """Import the slow libraries once and make sure the voice model is here."""
+    import faster_whisper  # noqa: F401
+    import kokoro_onnx  # noqa: F401
+    import manim  # noqa: F401
+    import typst  # noqa: F401
+
     from . import voice
 
     voice.ensure_models()
-    print("ready: manim, typst, ffmpeg and the Kokoro voice are all available")
-
-
-def cmd_paper(args):
-    import pymupdf
-
-    out = BUILD / "paper"
-    out.mkdir(parents=True, exist_ok=True)
-    pdf = out / "paper.pdf"
-    if re.match(r"https?://", args.source):
-        url = re.sub(r"arxiv\.org/abs/", "arxiv.org/pdf/", args.source)
-        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        pdf.write_bytes(urllib.request.urlopen(request, timeout=60).read())
-    else:
-        shutil.copy(args.source, pdf)
-    doc = pymupdf.open(pdf)
-    text = "\n".join(f"=== PAGE {i} ===\n{page.get_text()}" for i, page in enumerate(doc, 1))
-    (out / "paper.txt").write_text(text)
-    for i, page in enumerate(doc, 1):
-        page.get_pixmap(dpi=110).save(out / f"page-{i:02}.png")
-    print(f"{doc.page_count} pages, {len(text.split())} words\n"
-          f"text:  {(out / 'paper.txt').relative_to(ROOT)}\npages: {out.relative_to(ROOT)}/page-NN.png (for figures)")
+    print("ready")
 
 
 def cmd_lint(_):
@@ -76,31 +63,39 @@ def cmd_lint(_):
     kinds = {k: sum(b.kind == k for b in board.beats) for k in project.KINDS}
     print(f"storyboard ok: {len(board.chapters)} chapters, {len(board.beats)} beats, "
           f"about {words / project.WORDS_PER_SECOND / 60:.1f} min; " + ", ".join(f"{v} {k}" for k, v in kinds.items()))
+    from . import start
+
+    start.background("voice")
+    print("making the narration in the background; `draft` will use it and report any mispronunciation")
+
+
+def _speech(beats):
+    from . import voice
+
+    bad = voice.listen(beats)
+    for score, b, heard in bad:
+        print(f"  [{b.chapter}] {b.id}: sounds wrong ({score:.2f})\n      script: {b.spoken}\n      heard:  {heard}")
+    return len(bad)
 
 
 def cmd_voice(_):
     from . import voice
 
     board, _ = storyboard()
-    new = voice.synthesize(board.beats)
-    print(f"{new} new clips, {sum(map(voice.seconds, board.beats)) / 60:.1f} min of narration", flush=True)
-    bad = voice.listen(board.beats)
-    for score, b, heard in bad:
-        print(f"sounds wrong ({score:.2f}) {b.id}\n    script: {b.spoken}\n    heard:  {heard}")
-    if not bad:
+    print(f"{voice.synthesize(board.beats)} new clips", flush=True)
+    if not _speech(board.beats):
         print("speech check ok: every clip was transcribed back correctly")
 
 
 def _render(chapters, quality):
     from . import build, voice
 
-    missing = [f"{project.chapter_file(c).relative_to(ROOT)} (needs `class Chapter(Narrated)`)"
-               for c in chapters if not project.chapter_file(c).exists()]
-    if missing:
-        stop("chapter files missing:", missing)
+    problems = [p for c, beats in chapters.items() for p in project.check_chapter(c, beats)]
+    if problems:
+        stop("fix before rendering:", problems)
     voice.synthesize([b for beats in chapters.values() for b in beats])
     changed, failures = build.render(chapters, quality)
-    print(f"rendered {len(changed)} of {len(chapters)} chapters ({len(chapters) - len(changed)} unchanged)")
+    print(f"{quality}: rendered {len(changed)} of {len(chapters)} chapters ({len(chapters) - len(changed)} unchanged)")
     if failures:
         stop("render errors:", failures)
     return changed
@@ -114,9 +109,10 @@ def _check(chapters, quality):
     for c, m in notes.items():
         for line in m["problems"]:
             print(f"  [{c}] {line}")
+    speech = _speech([b for beats in chapters.values() for b in beats])
     total = sum(m["length"] for m in notes.values())
     share = sum(m["still"] for m in notes.values()) / max(total, 1)
-    count = sum(len(m["problems"]) for m in notes.values())
+    count = sum(len(m["problems"]) for m in notes.values()) + speech
     print(f"{total / 60:.1f} min, still frames {share:.0%} (limit {MAX_STILL:.0%}), {count} problems")
     return count + (share > MAX_STILL)
 
@@ -132,6 +128,7 @@ def cmd_draft(args):
     if all(build.is_fresh(c, b, "draft") for c, b in board.chapters.items()):
         build.join(board.chapters, "draft", BUILD / "draft.mp4")
         print("preview:", (BUILD / "draft.mp4").relative_to(ROOT))
+        print("whole video, one frame every 3s:", *review.strip(BUILD / "draft.mp4"))
 
 
 def cmd_final(args):
@@ -168,17 +165,18 @@ def main():
     parser = argparse.ArgumentParser(prog="kit", description="Paper to narrated video.")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, text in {
-        "setup": "check tools and fetch the voice model (once per machine)",
-        "paper": "download a paper and extract its text and page images",
-        "lint": "check the storyboard for pace, variety and missing sources",
-        "voice": "synthesize narration and check it by speech recognition; run in the background",
+        "start": "fetch a paper and print the briefing (the skill runs this for you)",
+        "api": "print the building blocks for chapter files (the skill shows you this)",
+        "lint": "check the storyboard, then start making its narration in the background",
+        "voice": "make and speech-check the narration (lint starts this for you)",
         "draft": "render changed chapters at 480p, report problems, make review sheets",
         "final": "check, render at 1080p and deliver out/final/video.mp4",
+        "warm": "load slow libraries and the voice model (start runs this for you)",
         "timings": "show how long each command has taken",
     }.items():
         p = sub.add_parser(name, help=text, description=text)
-        if name == "paper":
-            p.add_argument("source", help="arXiv or PDF URL, or a local PDF")
+        if name == "start":
+            p.add_argument("request", nargs="*", help="arXiv or PDF URL or a local PDF, plus a length such as '4 min'")
         if name == "draft":
             p.add_argument("chapters", nargs="*", help="only these chapters")
         if name == "final":
@@ -189,7 +187,7 @@ def main():
         globals()[f"cmd_{args.command}"](args)
         ok = True
     finally:
-        if args.command != "timings":
+        if args.command not in ("timings", "api"):
             spent = time.time() - began
             BUILD.mkdir(parents=True, exist_ok=True)
             with (BUILD / "timings.jsonl").open("a") as f:
