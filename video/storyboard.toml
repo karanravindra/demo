@@ -1,0 +1,18 @@
+# The plan for the whole video, and the only place narration is written.
+# Format and rules: .claude/skills/generate-video/SKILL.md   Finished example: examples/demo/
+title = ""
+
+# How Kokoro should say things. Captions keep the written form.
+[pronounce]
+# RLHF = "R L H F"
+
+# [[chapter]]
+# id = "01_hook"              # matches video/chapters/01_hook.py
+#
+# [[chapter.beat]]
+# id = "guess"                # used as: with self.beat("guess") as t:
+# say = "One idea, one or two short sentences."
+# show = "what moves on screen, and why that explains the sentence"
+# kind = "live"               # live | picture | equation | text
+# ask = true                  # optional: viewer predicts; adds a short pause
+# source = "Table 1"          # required if `say` has a number; use "illustrative" for toy numbers

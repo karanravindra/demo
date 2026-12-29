@@ -1,0 +1,122 @@
+"""Kokoro text-to-speech, cached by text, plus a speech-to-text check of the result."""
+
+import difflib
+import hashlib
+import json
+import os
+import re
+import tempfile
+import urllib.request
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import soundfile as sf
+
+from .project import AUDIO, BUILD
+
+VOICE, SPEED = "am_michael", 1.1
+# Shared by every clone and worktree, so the 340 MB model is downloaded once per machine.
+CACHE = Path(os.environ.get("KIT_CACHE", Path.home() / ".cache" / "paper-video"))
+RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+MODELS = {
+    "kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+}
+
+
+def _sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def ensure_models():
+    CACHE.mkdir(parents=True, exist_ok=True)
+    for name, digest in MODELS.items():
+        target = CACHE / name
+        if target.exists():
+            continue
+        print(f"downloading {name} to {CACHE}", flush=True)
+        # A private temp file plus an atomic rename keeps parallel agents from clobbering each other.
+        fd, tmp = tempfile.mkstemp(dir=CACHE, suffix=".part")
+        os.close(fd)
+        try:
+            urllib.request.urlretrieve(RELEASE + name, tmp)
+            if _sha256(tmp) != digest:
+                raise SystemExit(f"{name}: checksum mismatch, download again")
+            os.replace(tmp, target)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+
+
+def wav_path(beat):
+    key = hashlib.sha256(f"{VOICE}|{SPEED}|{beat.spoken}".encode()).hexdigest()[:16]
+    return AUDIO / f"{key}.wav"
+
+
+def seconds(beat):
+    return sf.info(str(wav_path(beat))).duration
+
+
+_kokoro = None
+
+
+def _load():
+    global _kokoro
+    from kokoro_onnx import Kokoro
+
+    _kokoro = Kokoro(str(CACHE / "kokoro-v1.0.onnx"), str(CACHE / "voices-v1.0.bin"))
+
+
+def _synthesize(job):
+    text, path = job
+    samples, rate = _kokoro.create(text, voice=VOICE, speed=SPEED, lang="en-us")
+    tmp = f"{path}.{os.getpid()}.tmp"
+    sf.write(tmp, samples, rate, format="WAV", subtype="PCM_16")
+    os.replace(tmp, path)
+
+
+def synthesize(beats, workers=2):
+    """Make every missing clip. Returns how many were new."""
+    AUDIO.mkdir(parents=True, exist_ok=True)
+    jobs = {str(wav_path(b)): b.spoken for b in beats if not wav_path(b).exists()}
+    if not jobs:
+        return 0
+    ensure_models()
+    todo = sorted(((text, path) for path, text in jobs.items()), key=lambda j: -len(j[0]))
+    with ProcessPoolExecutor(min(workers, len(todo)), initializer=_load) as pool:
+        list(pool.map(_synthesize, todo))
+    return len(todo)
+
+
+def _norm(text):
+    text = text.lower().replace("%", " percent ")
+    return re.sub(r"[^a-z0-9]", "", text)
+
+
+def listen(beats, threshold=0.85):
+    """Transcribe each clip and return [(score, beat, heard)] for the ones that sound wrong."""
+    store = BUILD / "heard.json"
+    heard = json.loads(store.read_text()) if store.exists() else {}
+    todo = [b for b in beats if wav_path(b).name not in heard]
+    if todo:
+        from faster_whisper import WhisperModel
+        from scipy.signal import resample_poly
+
+        try:  # skip the slow online check when the model is already here
+            model = WhisperModel("small.en", compute_type="int8", local_files_only=True)
+        except Exception:
+            model = WhisperModel("small.en", compute_type="int8")
+        for b in todo:
+            audio, rate = sf.read(str(wav_path(b)), dtype="float32")
+            # Pass samples, not a filename: faster-whisper's file loader breaks on newer PyAV.
+            segments, _ = model.transcribe(resample_poly(audio, 16000, rate).astype("float32"), beam_size=1)
+            heard[wav_path(b).name] = " ".join(s.text.strip() for s in segments)
+        store.write_text(json.dumps(heard, indent=1))
+    bad = []
+    for b in beats:
+        got = heard[wav_path(b).name]
+        score = max(difflib.SequenceMatcher(None, _norm(t), _norm(got), autojunk=False).ratio()
+                    for t in (b.spoken, b.caption))
+        if score < threshold:
+            bad.append((score, b, got))
+    return bad

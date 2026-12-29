@@ -1,0 +1,49 @@
+# A tiny complete project that exercises the kit. Render it with:
+#   KIT_PROJECT=examples/demo uv run python -m kit draft
+title = "Temperature, in one minute"
+
+[pronounce]
+LLM = "L L M"
+
+[[chapter]]
+id = "01_hook"
+
+[[chapter.beat]]
+id = "scores"
+say = "An LLM gives every possible next word a score. But how do scores become a choice?"
+show = "a card holding the prompt streams dots into four bars, which grow to their scores"
+kind = "picture"
+
+[[chapter.beat]]
+id = "knob"
+say = "There's one knob in between. It's called temperature."
+show = "a slider appears under the bars and its knob slides, reshaping them"
+kind = "live"
+
+[[chapter.beat]]
+id = "guess"
+say = "Before I touch it: turn it almost to zero, and what happens to the bars?"
+show = "camera pushes in on the bars, which tremble as the knob is nudged"
+kind = "live"
+ask = true
+
+[[chapter.beat]]
+id = "cold"
+say = "Nearly everything collapses onto one word. Turn it up, and the choice spreads out again."
+show = "slider sweeps down then up; bars follow live"
+kind = "live"
+
+[[chapter]]
+id = "02_why"
+
+[[chapter.beat]]
+id = "formula"
+say = "The reason is a single division. Every score is divided by T before the exponential."
+show = "softmax formula writes on, then T swells in purple"
+kind = "equation"
+
+[[chapter.beat]]
+id = "gap"
+say = "So shrinking T stretches the gap between two scores, and the winner runs away."
+show = "a dot rides the sigmoid curve as the slider for T shrinks"
+kind = "live"

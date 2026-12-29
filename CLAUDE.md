@@ -1,0 +1,12 @@
+# Paper to video
+
+This repo turns a research paper into a short, visual, narrated explainer.
+**The deliverable is always `out/final/video.mp4`.** To make one, use the `generate-video` skill.
+
+- Your work goes in `video/`: `storyboard.toml`, and one file per chapter in `video/chapters/`.
+- `kit/` is shared tooling: rendering, Kokoro narration, captions, layout checks, house style. Use it as is.
+  If it has a bug, make the smallest fix and mention it in your report.
+- `examples/demo/` is a tiny finished project to copy patterns from.
+- `build/` is scratch and ignored by git.
+- Run commands from the repo root: `uv run python -m kit --help`.
+- Narration is Kokoro only. No LaTeX: equations are Typst.
