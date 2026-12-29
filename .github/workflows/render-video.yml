@@ -1,0 +1,92 @@
+name: Render paper video
+on:
+  push:
+    branches:
+      - paper-2606-19162-drl-explainer
+    paths:
+      - 'video/**'
+      - 'kit/**'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/workflows/render-video.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-video-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      KIT_WORKERS: '2'
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux rendering libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2-dev libpango1.0-dev pkg-config ffmpeg libsndfile1 espeak-ng fontconfig fonts-dejavu-core fonts-lmodern
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: '3.12'
+      - name: Install locked Python dependencies
+        run: uv sync --locked
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/paper-video
+            ~/.cache/huggingface
+          key: paper-video-models-v1-${{ runner.os }}
+      - name: Validate storyboard and warm models
+        run: |
+          uv run python - <<'PY'
+          from kit import project
+          board = project.load()
+          errors, warnings = project.lint(board)
+          errors += [e for c, beats in board.chapters.items() for e in project.check_chapter(c, beats)]
+          for w in warnings:
+              print("Warning:", w)
+          if errors:
+              raise SystemExit("\n".join(errors))
+          print(f"Validated {len(board.chapters)} chapters, {len(board.beats)} beats")
+          PY
+          uv run python -m kit warm
+      - name: Render and validate draft
+        run: uv run python -m kit draft
+      - name: Render final video
+        run: uv run python -m kit final
+      - name: Verify video streams
+        run: |
+          test -s out/final/video.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,codec_type -show_entries format=duration,size -of json out/final/video.mp4
+          uv run python -m kit timings
+      - name: Upload final video
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-2606-19162-video
+          path: |
+            out/final/video.mp4
+            out/final/video.srt
+          if-no-files-found: error
+      - name: Upload review and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-2606-19162-review
+          path: |
+            build/video/draft.mp4
+            build/video/**/*.png
+            build/video/**/marks.json
+            build/video/**/log.txt
+            build/video/timings.jsonl
+            build/video/heard.json
+          if-no-files-found: ignore
