@@ -1,0 +1,327 @@
+1
+00:00:00,000 --> 00:00:00,816
+Here's a cat.
+
+2
+00:00:00,816 --> 00:00:02,762
+And here's one number about it:
+
+3
+00:00:02,762 --> 00:00:04,331
+how lopsided its face is.
+
+4
+00:00:04,500 --> 00:00:06,244
+Real cats are mostly even.
+
+5
+00:00:06,244 --> 00:00:10,068
+Line up lots of photos, and they pile into a narrow hill.
+
+6
+00:00:10,267 --> 00:00:13,797
+Now train an image generator on those exact photos.
+
+7
+00:00:13,797 --> 00:00:16,773
+Same centre, but way too many crooked cats.
+
+8
+00:00:16,967 --> 00:00:18,601
+It was trained on good cats.
+
+9
+00:00:18,601 --> 00:00:20,935
+So where did the crooked ones come from?
+
+10
+00:00:22,333 --> 00:00:25,670
+One popular fix is to have people score the pictures.
+
+11
+00:00:25,670 --> 00:00:27,936
+This paper says you may not need to:
+
+12
+00:00:27,936 --> 00:00:30,013
+the score is already in the data.
+
+13
+00:00:30,800 --> 00:00:33,902
+This kind of generator starts from random noise, and
+
+14
+00:00:33,902 --> 00:00:36,645
+takes small steps until it lands on a picture.
+
+15
+00:00:36,833 --> 00:00:39,520
+In training, we drop it onto a correct path,
+
+16
+00:00:39,520 --> 00:00:42,145
+ask for one step, and grade just that step.
+
+17
+00:00:42,333 --> 00:00:45,430
+Say every step is off by the same tiny amount.
+
+18
+00:00:45,430 --> 00:00:49,266
+When it generates alone, nobody puts it back on the path.
+
+19
+00:00:49,266 --> 00:00:50,141
+What happens?
+
+20
+00:00:51,533 --> 00:00:53,871
+Each step starts from the last mistake.
+
+21
+00:00:53,871 --> 00:00:56,568
+So the slips compound, and the paths fan out.
+
+22
+00:00:56,767 --> 00:00:59,970
+On the training exam, the error looks small and flat.
+
+23
+00:00:59,970 --> 00:01:02,569
+On the model's own path, it keeps climbing.
+
+24
+00:01:03,367 --> 00:01:04,639
+So don't grade steps.
+
+25
+00:01:04,639 --> 00:01:07,729
+Grade the finished pictures the model makes itself.
+
+26
+00:01:07,729 --> 00:01:10,940
+That's reinforcement learning, and it needs a reward.
+
+27
+00:01:11,133 --> 00:01:13,994
+People can supply one, but that's expensive,
+
+28
+00:01:13,994 --> 00:01:16,659
+and it mixes realism with personal taste.
+
+29
+00:01:16,833 --> 00:01:17,833
+Here's the trick.
+
+30
+00:01:17,833 --> 00:01:21,185
+Train a judge to tell real pictures from the model's own.
+
+31
+00:01:21,367 --> 00:01:22,804
+Now pick one kind of cat.
+
+32
+00:01:22,804 --> 00:01:26,081
+If the judge were perfect, what would its score tell you?
+
+33
+00:01:27,467 --> 00:01:31,935
+How much more often that cat shows up in real life than in the model.
+
+34
+00:01:31,935 --> 00:01:34,720
+Sweep across, and the scores draw a reward.
+
+35
+00:01:34,900 --> 00:01:37,046
+It's the log of real over model.
+
+36
+00:01:37,046 --> 00:01:40,668
+High for even cats, sharply negative for crooked ones.
+
+37
+00:01:40,668 --> 00:01:42,815
+And nobody had to rate anything.
+
+38
+00:01:43,600 --> 00:01:44,345
+Now use it.
+
+39
+00:01:44,345 --> 00:01:49,829
+Shift the model toward high reward, and let a dial, lambda, set how hard we push.
+
+40
+00:01:50,000 --> 00:01:51,251
+Turn the dial to one.
+
+41
+00:01:51,251 --> 00:01:53,157
+Where does the orange hill stop?
+
+42
+00:01:54,533 --> 00:01:55,999
+Right on the real data.
+
+43
+00:01:55,999 --> 00:01:58,483
+With a perfect judge, that isn't close.
+
+44
+00:01:58,483 --> 00:01:59,184
+It's exact.
+
+45
+00:01:59,367 --> 00:02:00,137
+Here's why.
+
+46
+00:02:00,137 --> 00:02:03,779
+The new model is the old model, times real over old.
+
+47
+00:02:03,779 --> 00:02:06,791
+The old one cancels, and only real is left.
+
+48
+00:02:06,967 --> 00:02:09,279
+But keep turning, and it overshoots.
+
+49
+00:02:09,279 --> 00:02:13,260
+Every cat comes out nearly identical, and the variety is gone.
+
+50
+00:02:13,433 --> 00:02:15,150
+Real training is messier.
+
+51
+00:02:15,150 --> 00:02:18,379
+In the paper's tests, the best dial setting was
+
+52
+00:02:18,379 --> 00:02:21,881
+around five to ten, and past that, variety dropped.
+
+53
+00:02:22,667 --> 00:02:24,619
+So what does the judge look at?
+
+54
+00:02:24,619 --> 00:02:25,564
+Not raw pixels.
+
+55
+00:02:25,564 --> 00:02:30,667
+It sees through a frozen vision model that already knows its way around pictures.
+
+56
+00:02:30,867 --> 00:02:33,877
+They also tried a judge built from scratch.
+
+57
+00:02:33,877 --> 00:02:36,397
+It was right 95 percent of the time.
+
+58
+00:02:36,397 --> 00:02:38,077
+Better reward, or worse?
+
+59
+00:02:39,467 --> 00:02:39,834
+Worse.
+
+60
+00:02:39,834 --> 00:02:42,163
+The weakest of the four they compared.
+
+61
+00:02:42,163 --> 00:02:45,717
+Spotting fakes isn't the same as pointing the way to real.
+
+62
+00:02:45,900 --> 00:02:46,797
+And it's quick.
+
+63
+00:02:46,797 --> 00:02:50,565
+Ten thousand steps for the judge, three thousand for the model.
+
+64
+00:02:50,565 --> 00:02:52,599
+Pre-training takes over a million.
+
+65
+00:02:53,367 --> 00:02:54,577
+Does it work?
+
+66
+00:02:54,577 --> 00:02:59,418
+For an image model called SiT, the standard distance
+
+67
+00:02:59,418 --> 00:03:03,607
+to real images, FID, falls from 9.38 to 2.62.
+
+68
+00:03:03,800 --> 00:03:07,373
+Maybe it just learned to please its own judge?
+
+69
+00:03:07,373 --> 00:03:10,324
+Measure with a different vision model:
+
+70
+00:03:10,324 --> 00:03:11,800
+88.2 drops to 19.3.
+
+71
+00:03:11,967 --> 00:03:15,849
+Four separate models of human taste liked the results more, too.
+
+72
+00:03:15,849 --> 00:03:17,791
+It never trained on any of them.
+
+73
+00:03:17,967 --> 00:03:21,940
+Could ordinary training just copy the improved model's pictures?
+
+74
+00:03:21,940 --> 00:03:25,540
+It saw over 50 million of them, and still didn't catch up.
+
+75
+00:03:25,733 --> 00:03:26,816
+There are limits.
+
+76
+00:03:26,816 --> 00:03:30,254
+The judge can only fix flaws its vision model can see.
+
+77
+00:03:30,254 --> 00:03:34,011
+And gains are smaller when the model already uses guidance.
+
+78
+00:03:34,800 --> 00:03:36,583
+So, back to our crooked cats.
+
+79
+00:03:36,583 --> 00:03:38,981
+The model already had the right photos.
+
+80
+00:03:39,167 --> 00:03:43,945
+What it never got was a look at its own attempts, side by side with the real thing.
+
+81
+00:03:44,133 --> 00:03:47,342
+Give it that, turn the dial, and the cats straighten out.
+
+82
+00:03:47,342 --> 00:03:49,424
+The reward was in the data all along.

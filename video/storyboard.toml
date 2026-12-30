@@ -1,19 +1,264 @@
-# The plan for the whole video, and the only place narration is written.
-# Format and rules: .claude/skills/generate-video/SKILL.md   Finished example: examples/demo/
-title = ""
+# Paper: "The Reward Was in Your Data All Along: Correcting Flow Matching with Discriminator-Guided RL"
+# arXiv 2606.19162v1
+# Question: a generator only ever saw good pictures, so where do its bad ones come from?
+# Aha: a perfect real-vs-fake judge scores log(real/model); tilt the model by it at lambda = 1 and the model cancels out.
+# World: one axis, "lopsidedness" of a cartoon cat. Blue hill = real data, orange hill = the model.
+# Toy: both hills are Gaussians, as in the paper's Proposition D.1. All curves are computed, not drawn by hand.
+title = "The reward was in the data all along"
 minutes = 4
 
-# How Kokoro should say things. Captions keep the written form.
 [pronounce]
-# RLHF = "R L H F"
+SiT = "S I T"
+FID = "F I D"
 
-# [[chapter]]
-# id = "01_hook"              # matches video/chapters/01_hook.py
-#
-# [[chapter.beat]]
-# id = "guess"                # used as: with self.beat("guess") as t:
-# say = "One idea, one or two short sentences."
-# show = "what moves on screen, and why that explains the sentence"
-# kind = "live"               # live | picture | equation | text
-# ask = true                  # optional: viewer predicts; adds a short pause
-# source = "Table 1"          # required if `say` has a number; use "illustrative" for toy numbers
+[[chapter]]
+id = "01_hook"
+
+[[chapter.beat]]
+id = "cat"
+say = "Here's a cat. And here's one number about it: how lopsided its face is."
+show = "a big cartoon cat's face skews left and right as a slider moves"
+kind = "live"
+
+[[chapter.beat]]
+id = "data"
+say = "Real cats are mostly even. Line up lots of photos, and they pile into a narrow hill."
+show = "ticks rain onto the lopsidedness axis and a narrow blue hill rises over them"
+kind = "picture"
+
+[[chapter.beat]]
+id = "model"
+say = "Now train an image generator on those exact photos. Same centre, but way too many crooked cats."
+show = "an orange hill spreads out from the blue one while a row of cats underneath goes crooked"
+kind = "live"
+
+[[chapter.beat]]
+id = "puzzle"
+say = "It was trained on good cats. So where did the crooked ones come from?"
+show = "camera pushes in on the wide orange tails sticking out past the blue hill, tails pulse red"
+kind = "picture"
+ask = true
+
+[[chapter.beat]]
+id = "promise"
+say = "One popular fix is to have people score the pictures. This paper says you may not need to: the score is already in the data."
+show = "a yellow score card labelled 'people' slides away and a yellow glow rises out of the blue hill"
+kind = "picture"
+source = "Abstract, Section 1"
+
+[[chapter]]
+id = "02_drift"
+
+[[chapter.beat]]
+id = "walk"
+say = "This kind of generator starts from random noise, and takes small steps until it lands on a picture."
+show = "dots fall from a wide noise band at the top, tracing true flow paths down into the narrow blue hill"
+kind = "live"
+
+[[chapter.beat]]
+id = "exam"
+say = "In training, we drop it onto a correct path, ask for one step, and grade just that step."
+show = "a dot hops between spots on correct paths; each time a blue arrow and an orange arrow differ by a sliver of red"
+kind = "picture"
+source = "Section 3: matching losses are measured under the interpolation marginals q_t"
+
+[[chapter.beat]]
+id = "alone"
+say = "Say every step is off by the same tiny amount. When it generates alone, nobody puts it back on the path. What happens?"
+show = "one lone orange dot falls beside its blue twin and starts to separate from it"
+kind = "live"
+ask = true
+
+[[chapter.beat]]
+id = "fan"
+say = "Each step starts from the last mistake. So the slips compound, and the paths fan out."
+show = "the error slider rises; all paths bend outward and the orange hill at the bottom widens"
+kind = "live"
+source = "Appendix D.1.1, Proposition D.1"
+
+[[chapter.beat]]
+id = "climb"
+say = "On the training exam, the error looks small and flat. On the model's own path, it keeps climbing."
+show = "a clock sweeps right: a flat blue line and a climbing red curve are traced together"
+kind = "live"
+source = "Appendix D.1.1: error is exactly eps under q_t, eps * k(t) on the rollout"
+
+[[chapter]]
+id = "03_judge"
+
+[[chapter.beat]]
+id = "feedback"
+say = "So don't grade steps. Grade the finished pictures the model makes itself. That's reinforcement learning, and it needs a reward."
+show = "finished cats stream out of the orange model and an empty yellow score slot hangs over each"
+kind = "picture"
+
+[[chapter.beat]]
+id = "people"
+say = "People can supply one, but that's expensive, and it mixes realism with personal taste."
+show = "score bars above the same cats jitter as different raters disagree"
+kind = "live"
+source = "Section 1"
+
+[[chapter.beat]]
+id = "judge"
+say = "Here's the trick. Train a judge to tell real pictures from the model's own."
+show = "blue-framed and orange-framed cats fly into a judge box and drop out sorted left and right"
+kind = "picture"
+source = "Section 4"
+
+[[chapter.beat]]
+id = "probe"
+say = "Now pick one kind of cat. If the judge were perfect, what would its score tell you?"
+show = "a probe line slides over both hills, with a blue post and an orange post of matching heights"
+kind = "live"
+ask = true
+
+[[chapter.beat]]
+id = "trace"
+say = "How much more often that cat shows up in real life than in the model. Sweep across, and the scores draw a reward."
+show = "the probe sweeps the whole axis and a yellow reward curve is traced above the hills"
+kind = "live"
+source = "Section 4, Eq. 6"
+
+[[chapter.beat]]
+id = "formula"
+say = "It's the log of real over model. High for even cats, sharply negative for crooked ones. And nobody had to rate anything."
+show = "the formula writes on beside the curve, blue on top and orange below, matching the hills"
+kind = "equation"
+source = "Section 4, Eq. 6"
+
+[[chapter]]
+id = "04_dial"
+
+[[chapter.beat]]
+id = "tilt"
+say = "Now use it. Shift the model toward high reward, and let a dial, lambda, set how hard we push."
+show = "a purple slider appears; nudging it squeezes the orange hill and straightens the cats a little"
+kind = "live"
+source = "Section 2"
+
+[[chapter.beat]]
+id = "guess"
+say = "Turn the dial to one. Where does the orange hill stop?"
+show = "the knob trembles, the orange hill breathes, and a marker waits at one"
+kind = "live"
+ask = true
+
+[[chapter.beat]]
+id = "land"
+say = "Right on the real data. With a perfect judge, that isn't close. It's exact."
+show = "the knob glides to one and the orange hill settles onto the blue hill; the cats even out"
+kind = "live"
+source = "Section 4, Eq. 6"
+
+[[chapter.beat]]
+id = "cancel"
+say = "Here's why. The new model is the old model, times real over old. The old one cancels, and only real is left."
+show = "the two orange terms light up, are struck out, and the blue q slides over alone"
+kind = "equation"
+source = "Sections 2 and 4"
+
+[[chapter.beat]]
+id = "over"
+say = "But keep turning, and it overshoots. Every cat comes out nearly identical, and the variety is gone."
+show = "the knob passes one; the orange hill becomes a spike inside the blue one and all cats look the same"
+kind = "live"
+source = "Appendix B: large lambda can become mode-seeking; toy numbers illustrative"
+
+[[chapter.beat]]
+id = "practice"
+say = "Real training is messier. In the paper's tests, the best dial setting was around five to ten, and past that, variety dropped."
+show = "a marker steps along the five dial settings tested; five and ten light up green, twenty and forty turn red"
+kind = "live"
+source = "Section 5 and Figure 6: FD bottoms out around lambda 5-10; coverage drops at 20"
+
+[[chapter]]
+id = "05_recipe"
+
+[[chapter.beat]]
+id = "eyes"
+say = "So what does the judge look at? Not raw pixels. It sees through a frozen vision model that already knows its way around pictures."
+show = "a cat breaks into pixels, passes through a frozen lens, and comes out as a few feature bars that react as the cat skews"
+kind = "live"
+source = "Section 4: frozen DINOv2 features"
+
+[[chapter.beat]]
+id = "scratch"
+say = "They also tried a judge built from scratch. It was right 95 percent of the time. Better reward, or worse?"
+show = "an accuracy meter fills to 95 percent beside a question mark"
+kind = "live"
+ask = true
+source = "Section 5: 95% validation accuracy"
+
+[[chapter.beat]]
+id = "worse"
+say = "Worse. The weakest of the four they compared. Spotting fakes isn't the same as pointing the way to real."
+show = "two hillsides: on a cliff-shaped reward a dot sits stuck on the flat; on a smooth one it rolls up to the top"
+kind = "live"
+source = "Section 5; the cliff picture is our intuition, labelled on screen"
+
+[[chapter.beat]]
+id = "cost"
+say = "And it's quick. Ten thousand steps for the judge, three thousand for the model. Pre-training takes over a million."
+show = "three bars grow to scale; the pre-training bar runs across the whole screen, the other two barely start"
+kind = "picture"
+source = "Section 5: 10k discriminator steps, 3k RL steps, 1M+ pre-training"
+
+[[chapter]]
+id = "06_results"
+
+[[chapter.beat]]
+id = "fid"
+say = "Does it work? For an image model called SiT, the standard distance to real images, FID, falls from 9.38 to 2.62."
+show = "a full-width orange bar shrinks to a green one as its number counts down"
+kind = "live"
+source = "Abstract: guidance-free FID 9.38 to 2.62 on SiT"
+
+[[chapter.beat]]
+id = "other"
+say = "Maybe it just learned to please its own judge? Measure with a different vision model: 88.2 drops to 19.3."
+show = "a second bar shrinks and its number counts down, under a differently labelled lens"
+kind = "live"
+source = "Abstract: DINOv3 FD 88.2 to 19.3 on SiT; the default judge uses DINOv2 (Section 5)"
+
+[[chapter.beat]]
+id = "taste"
+say = "Four separate models of human taste liked the results more, too. It never trained on any of them."
+show = "four named dials each tick upward, with an 'unseen in training' tag"
+kind = "picture"
+source = "Section 5, Figure 7"
+
+[[chapter.beat]]
+id = "copy"
+say = "Could ordinary training just copy the improved model's pictures? It saw over 50 million of them, and still didn't catch up."
+show = "a stream of cats feeds a student whose distance curve falls, then flattens above the teacher's line"
+kind = "live"
+source = "Section 5, Figure 10: 900k steps, more than 50M samples; curve shape is schematic"
+
+[[chapter.beat]]
+id = "limits"
+say = "There are limits. The judge can only fix flaws its vision model can see. And gains are smaller when the model already uses guidance."
+show = "a lens slides over a row of flawed cats: the skewed ones get fixed, a flaw outside the lens stays"
+kind = "picture"
+source = "Appendix B"
+
+[[chapter]]
+id = "07_return"
+
+[[chapter.beat]]
+id = "back"
+say = "So, back to our crooked cats. The model already had the right photos."
+show = "the two hills and the cat row return exactly as in the opening"
+kind = "picture"
+
+[[chapter.beat]]
+id = "compare"
+say = "What it never got was a look at its own attempts, side by side with the real thing."
+show = "the probe sweeps once more and the yellow reward lights up from the gap between the hills"
+kind = "live"
+
+[[chapter.beat]]
+id = "end"
+say = "Give it that, turn the dial, and the cats straighten out. The reward was in the data all along."
+show = "the dial turns to one, the orange hill folds onto the blue one, and every cat evens out"
+kind = "live"

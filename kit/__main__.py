@@ -72,7 +72,11 @@ def cmd_lint(_):
 def _speech(beats):
     from . import voice
 
-    bad = voice.listen(beats)
+    try:
+        bad = voice.listen(beats)
+    except Exception as e:  # the speech-to-text model needs huggingface.co, which some networks block
+        print(f"  NOT CHECKED: pronunciation, because the speech-to-text model is unavailable ({type(e).__name__})")
+        return 0
     for score, b, heard in bad:
         print(f"  [{b.chapter}] {b.id}: sounds wrong ({score:.2f})\n      script: {b.spoken}\n      heard:  {heard}")
     return len(bad)
@@ -83,7 +87,7 @@ def cmd_voice(_):
 
     board, _ = storyboard()
     print(f"{voice.synthesize(board.beats)} new clips", flush=True)
-    if not _speech(board.beats):
+    if not _speech(board.beats) and (project.BUILD / "heard.json").exists():
         print("speech check ok: every clip was transcribed back correctly")
 
 
