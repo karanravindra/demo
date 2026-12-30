@@ -1,0 +1,105 @@
+# Style sample from arXiv 2606.19162. Toy numbers: real 90 even + 10 crooked, model 60 even + 40 crooked.
+# A perfect judge says real/(real+model): 90/150 = 60%, 10/50 = 20%. Odds: 1.5 and 0.25. 60*1.5 = 90, 40*0.25 = 10.
+title = "Forty crooked cats"
+minutes = 1.6
+
+[[chapter]]
+id = "01_crooked"
+[[chapter.beat]]
+id = "real"
+say = "Here are a hundred real cat photos, and ten of them came out a little crooked."
+show = "a grid of 100 cats pops in on 'hundred'; on 'ten' ten of them tip over and turn red"
+kind = "picture"
+source = "illustrative"
+[[chapter.beat]]
+id = "model"
+say = "So we train an image generator on exactly these photos, ask it for a hundred cats of its own, and forty come out crooked."
+show = "a second grid streams across from the first; on 'forty' forty cats tip over while a counter climbs"
+kind = "live"
+source = "illustrative"
+[[chapter.beat]]
+id = "ask"
+say = "It only ever saw ten in a hundred, so how do we get it back to ten?"
+show = "the ten real crooked cats hop, then the counter over the model pulses"
+kind = "picture"
+ask = true
+source = "illustrative"
+
+[[chapter]]
+id = "02_obvious"
+[[chapter.beat]]
+id = "reward"
+say = "The obvious fix is to reward it for every cat that looks right, and sure enough, the crooked ones start to disappear."
+show = "'+1 per even cat' lands; on 'disappear' crooked cats stand up one by one and the counter falls"
+kind = "live"
+[[chapter.beat]]
+id = "overshoot"
+say = "But nothing tells it when to stop, so it runs straight past ten, all the way down to zero, and now it can't make a crooked cat at all."
+show = "the counter falls through ten to zero as the last cats stand up; the counter is struck red"
+kind = "live"
+source = "illustrative"
+[[chapter.beat]]
+id = "rewind"
+say = "So let's rewind, because what we need is a reward that knows about the ten."
+show = "forty cats tip back over; on 'the ten' the real crooked cats hop"
+kind = "picture"
+source = "illustrative"
+
+[[chapter]]
+id = "03_judge"
+[[chapter.beat]]
+id = "sort"
+say = "Let's tidy both piles up first, so the crooked ones sit at the bottom."
+show = "every cat walks to a sorted place: crooked rows sink to the bottom of each grid"
+kind = "picture"
+[[chapter.beat]]
+id = "judge"
+say = "Now we train a judge, whose only job is to look at a cat and guess whether it's a real photo or one the model made."
+show = "grids shrink to the sides, a judge box opens between them, and cats from both sides fly into it"
+kind = "picture"
+source = "Section 4"
+[[chapter.beat]]
+id = "even"
+say = "For even cats there are ninety real ones and sixty fakes, so a perfect judge says real sixty percent of the time."
+show = "a blue bar of 90 slides out of the left grid and an orange bar of 60 out of the right; they join, and 60% appears"
+kind = "picture"
+source = "illustrative; Section 4 for the perfect judge"
+[[chapter.beat]]
+id = "crooked"
+say = "But for crooked ones it's ten against forty, so it says real only twenty percent of the time."
+show = "the same animation runs again with a short blue bar and a long orange one; 20% appears"
+kind = "picture"
+source = "illustrative; Section 4 for the perfect judge"
+[[chapter.beat]]
+id = "odds"
+say = "And look what's hiding in there: ninety over sixty is one and a half, and ten over forty is just a quarter."
+show = "the percentages turn into ratios, 90/60 = 1.5 and 10/40 = 0.25"
+kind = "equation"
+source = "illustrative; Section 4, Eq. 6"
+
+[[chapter]]
+id = "04_fix"
+[[chapter.beat]]
+id = "times"
+say = "So take the model's cats again, but this time multiply each pile by its own number. What do you get?"
+show = "the two ratios fly to the model's two piles, and both products wait on a question mark"
+kind = "live"
+ask = true
+[[chapter.beat]]
+id = "multiply"
+say = "Sixty times one and a half is ninety, and forty times a quarter is ten."
+show = "each question mark becomes its answer; three rows of crooked cats stand up, and exactly one row stays"
+kind = "live"
+source = "illustrative"
+[[chapter.beat]]
+id = "match"
+say = "That's exactly the pile of real photos, and nobody had to score a single cat."
+show = "both grids grow back to full size side by side, row for row the same"
+kind = "picture"
+source = "Section 4"
+[[chapter.beat]]
+id = "log"
+say = "Take the log of that ratio and you have the paper's reward, which was sitting in the data all along."
+show = "reward = log(real / model) writes on under the two matching grids"
+kind = "equation"
+source = "Section 4, Eq. 6"

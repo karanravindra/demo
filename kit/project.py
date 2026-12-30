@@ -6,6 +6,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+from statistics import median
 
 ROOT = Path(__file__).resolve().parent.parent
 PROJECT = (ROOT / os.environ.get("KIT_PROJECT", "video")).resolve()
@@ -14,8 +15,9 @@ AUDIO = BUILD / "audio"
 # The real video is delivered; examples stay in build/.
 FINAL = ROOT / "out" / "final" if PROJECT == ROOT / "video" else BUILD / "final"
 
-WORDS_PER_SECOND = 2.9  # Kokoro am_michael at the kit's speed
-MAX_BEAT_WORDS = 26  # about 9 seconds
+WORDS_PER_SECOND = 3.1  # Kokoro am_michael at the kit's speed
+MAX_BEAT_WORDS = 32  # about 10 seconds
+MIN_SENTENCE = 11  # words in a typical sentence; shorter sounds choppy and slows the pace
 KINDS = {
     "live": "a quantity changes and the picture responds: slider, simulation, moving point",
     "picture": "a diagram, chart or scene builds or transforms",
@@ -46,7 +48,9 @@ class Beat:
     @property
     def spoken(self):
         """What Kokoro reads: {shown|spoken} -> spoken, then the [pronounce] table."""
-        text = re.sub(r"\{[^|{}]*\|([^{}]*)\}", r"\1", self.say)
+        return self.pronounced(re.sub(r"\{[^|{}]*\|([^{}]*)\}", r"\1", self.say))
+
+    def pronounced(self, text):
         for word, sound in self.pronounce.items():
             text = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", lambda _: sound, text)
         return text
@@ -114,6 +118,11 @@ def lint(board):
         planned = sum(len(b.spoken.split()) for b in board.beats) / WORDS_PER_SECOND / 60
         if not 0.7 <= planned / board.minutes <= 1.2:
             warnings.append(f"narration is about {planned:.1f} min; the target is {board.minutes:g}")
+        spoken = " ".join(b.spoken for b in board.beats)
+        lengths = [len(s.split()) for s in re.split(r"(?<=[.?!])\s+", spoken) if s]
+        if median(lengths) < MIN_SENTENCE:
+            warnings.append(f"half the sentences have {median(lengths):g} words or fewer, which sounds choppy; "
+                            "join related ones with so, but, because or which")
         run = []
         for b in board.beats + [None]:
             if b and b.kind in ("equation", "text"):

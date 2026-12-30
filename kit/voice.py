@@ -19,9 +19,11 @@ from .project import AUDIO, BUILD
 VOICE, SPEED = "am_michael", 1.1
 # Shared by every clone and worktree, so the 340 MB model is downloaded once per machine.
 CACHE = Path(os.environ.get("KIT_CACHE", Path.home() / ".cache" / "paper-video"))
-RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+# v1.1 of the files is the same voice, but also reports when each sound is spoken.
+MODEL = "v1.1"
+RELEASE = f"https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-{MODEL}/"
 MODELS = {
-    "kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+    "kokoro-v1.0.onnx": "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
     "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
 }
 
@@ -32,9 +34,9 @@ def _sha256(path):
 
 
 def ensure_models():
-    CACHE.mkdir(parents=True, exist_ok=True)
+    (CACHE / MODEL).mkdir(parents=True, exist_ok=True)
     for name, digest in MODELS.items():
-        target = CACHE / name
+        target = CACHE / MODEL / name
         if target.exists():
             continue
         print(f"downloading {name} to {CACHE}", flush=True)
@@ -60,12 +62,50 @@ def _turn():
 
 
 def wav_path(beat):
-    key = hashlib.sha256(f"{VOICE}|{SPEED}|{beat.spoken}".encode()).hexdigest()[:16]
+    key = hashlib.sha256(f"{MODEL}|{VOICE}|{SPEED}|{beat.spoken}".encode()).hexdigest()[:16]
     return AUDIO / f"{key}.wav"
 
 
 def seconds(beat):
     return sf.info(str(wav_path(beat))).duration
+
+
+def _plain(text):
+    return re.sub(r"[^\w]", "", text.lower())
+
+
+def when(beat, phrase, after=0.0):
+    """Seconds into the beat at which the voice starts saying `phrase`, no earlier than `after`."""
+    words = json.loads(wav_path(beat).with_suffix(".json").read_text())
+    want = [w for w in map(_plain, beat.pronounced(phrase).split()) if w]
+    have = [_plain(w) for w, _ in words]
+    found = [words[i][1] for i in range(len(have) - len(want) + 1) if have[i:i + len(want)] == want]
+    later = [s for s in found if s >= after]
+    if not want or not later:
+        raise ValueError(f"beat {beat.id!r} never says {phrase!r}" + (" after the previous cue" if found else "")
+                         + f"; it says: {beat.spoken}")
+    return later[0]
+
+
+def _word_times(text, sounds):
+    """[[word, start]] from per-sound timings. The voice may run words together, so line them up by sound."""
+    words = [w for w in text.split() if _plain(w)]
+    spelled, owner = "", []
+    for i, word in enumerate(words):
+        part = re.sub(r"\s", "", _kokoro.tokenizer.phonemize(word, "en-us"))
+        spelled += part
+        owner += [i] * len(part)
+    sounds = [s for s in sounds if not s.phoneme.isspace()]
+    starts = {}
+    match = difflib.SequenceMatcher(None, spelled, "".join(s.phoneme for s in sounds), autojunk=False)
+    for a, b, size in match.get_matching_blocks():
+        for k in range(size):
+            starts.setdefault(owner[a + k], sounds[b + k].start)
+    out, last = [], 0.0
+    for i, word in enumerate(words):  # a word with no matching sound takes the time of the one before it
+        last = max(last, starts.get(i, last))
+        out.append([word, round(last, 3)])
+    return out
 
 
 _kokoro = None
@@ -75,12 +115,13 @@ def _load():
     global _kokoro
     from kokoro_onnx import Kokoro
 
-    _kokoro = Kokoro(str(CACHE / "kokoro-v1.0.onnx"), str(CACHE / "voices-v1.0.bin"))
+    _kokoro = Kokoro(str(CACHE / MODEL / "kokoro-v1.0.onnx"), str(CACHE / MODEL / "voices-v1.0.bin"))
 
 
 def _synthesize(job):
     text, path = job
-    samples, rate = _kokoro.create(text, voice=VOICE, speed=SPEED, lang="en-us")
+    samples, rate, sounds = _kokoro.create_timed(text, voice=VOICE, speed=SPEED, lang="en-us")
+    Path(path).with_suffix(".json").write_text(json.dumps(_word_times(text, sounds)))
     tmp = f"{path}.{os.getpid()}.tmp"
     sf.write(tmp, samples, rate, format="WAV", subtype="PCM_16")
     os.replace(tmp, path)

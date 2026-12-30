@@ -1,7 +1,7 @@
 # A tiny complete project that exercises the kit. Render it with:
 #   KIT_PROJECT=examples/demo uv run python -m kit draft
-title = "Temperature, in half a minute"
-minutes = 0.5
+title = "Temperature, in under a minute"
+minutes = 0.7
 
 [pronounce]
 LLM = "L L M"
@@ -11,27 +11,27 @@ id = "01_hook"
 
 [[chapter.beat]]
 id = "scores"
-say = "An LLM gives every possible next word a score. But how do scores become a choice?"
-show = "a card holding the prompt streams dots into four bars, which grow to their scores"
+say = "An LLM gives every possible next word a score, but a score isn't a choice, so something has to turn one into the other."
+show = "the prompt streams dots into four bars; on 'score' they grow, on 'choice' the tallest is ringed"
 kind = "picture"
 
 [[chapter.beat]]
 id = "knob"
-say = "There's one knob in between. It's called temperature."
-show = "a slider appears under the bars and its knob slides, reshaping them"
+say = "That something has a single knob on it called temperature, and turning it up a little evens out the bars."
+show = "on 'knob' a slider appears; on 'turning it up' its knob slides and the bars level"
 kind = "live"
 
 [[chapter.beat]]
 id = "guess"
-say = "Before I touch it: turn it almost to zero, and what happens to the bars?"
-show = "camera pushes in on the bars, which tremble as the knob is nudged"
+say = "So what do you think happens to these four bars if I turn it down almost to zero?"
+show = "the bars light up one by one on 'four bars', then tremble as the knob is nudged"
 kind = "live"
 ask = true
 
 [[chapter.beat]]
 id = "cold"
-say = "Nearly everything collapses onto one word. Turn it up, and the choice spreads out again."
-show = "slider sweeps down then up; bars follow live"
+say = "Nearly everything collapses onto one word, but if I turn it back up, the choice spreads out again."
+show = "on 'collapses' the slider sweeps down, on 'back up' it sweeps up; bars follow live"
 kind = "live"
 
 [[chapter]]
@@ -39,12 +39,12 @@ id = "02_why"
 
 [[chapter.beat]]
 id = "formula"
-say = "The reason is a single division. Every score is divided by T before the exponential."
-show = "softmax formula writes on, then T swells in purple"
+say = "The reason is a single division, because every score gets divided by T before it goes into the exponential."
+show = "softmax formula writes on; on 'divided by T' both Ts swell in purple; on 'exponential' the exps light up"
 kind = "equation"
 
 [[chapter.beat]]
 id = "gap"
-say = "So shrinking T stretches the gap between two scores, and the winner runs away."
-show = "a dot rides the sigmoid curve as the slider for T shrinks"
+say = "So shrinking T stretches the gap between two scores, and the leader runs away with nearly all of the probability."
+show = "on 'shrinking' T slides down and a dot rides up the sigmoid; on 'runs away' the dot flashes at the top"
 kind = "live"

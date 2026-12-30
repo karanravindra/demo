@@ -159,7 +159,7 @@ def api():
     for node in ast.parse((ROOT / "kit" / "scene.py").read_text()).body:
         if isinstance(node, ast.ClassDef):
             out += [_describe("self." + n.name, n.args, ast.get_docstring(n)) for n in node.body
-                    if getattr(n, "name", "") in ("beat", "swap", "focus", "unfocus", "clear_all")]
+                    if getattr(n, "name", "") in ("beat", "until", "swap", "focus", "unfocus", "clear_all")]
     return "\n".join(out + ["", "# colours: FG DIM PANEL BG BLUE YELLOW GREEN RED PURPLE ORANGE"])
 
 
