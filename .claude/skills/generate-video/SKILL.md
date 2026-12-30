@@ -10,7 +10,7 @@ Request: $ARGUMENTS
 
 Deliver a short explainer at `out/final/video.mp4` (1080p30, Kokoro voice, captions embedded). It should feel
 like someone playing with the idea in front of you, not slides being read aloud. [style.md](style.md) describes
-the videos we learn from and why they feel lively. Read it before you storyboard.
+the style to aim for and why it feels lively. Read it before you storyboard.
 
 Setup is already done and its results are under **Briefing** below, so begin with the paper. Spend your effort on
 the story and the pictures. Rendering, voice, timing, captions, caching and layout checks are handled by the

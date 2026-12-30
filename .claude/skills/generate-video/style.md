@@ -1,21 +1,17 @@
 # The style we are aiming for
 
-Learned from explainers we admire. Take their techniques, never their footage, audio, artwork or wording.
+Learned by studying two narrated explainers we admire: a short one that lives inside a single picture, and a long one
+that chains several ideas. Take the techniques, never anyone's footage, audio, artwork or wording.
 
-## The videos
+## The numbers to aim for
 
-| | [How Graph Attention Networks Work](https://www.youtube.com/watch?v=dXWoZ_i_8wY) | [The Most Important LLM Optimization Nobody Talks About](https://www.youtube.com/watch?v=q-bsIdmYrnM) |
+| | Short, 2:40 | Long, 17:09 |
 |---|---|---|
-| Length, shape | 2:40, vertical | 17:09, wide |
 | Words per minute | 177 | 186 |
 | Words per sentence, median | 16 | 21 |
 | Seconds between new motions, typical | 1.8 | 2.3 |
 | Length of one motion, typical | 0.5 s | 0.5 s |
 | Longest still stretch | 9 s | 8 s |
-
-Measured from the picture and a transcript of the audio. Two more are meant to be on this list but have not been
-studied yet: [The World's Smallest MNIST Classifier](https://www.youtube.com/watch?v=QZp5xhnp_yk) and
-[How Vision Transformers Learned to Glance](https://www.youtube.com/watch?v=Txwa0DNwqS4).
 
 ## Why they feel lively
 
@@ -27,21 +23,21 @@ studied yet: [The World's Smallest MNIST Classifier](https://www.youtube.com/wat
 
 ## Narration
 
-- The Short is calm: "we" and "our paper", no jokes, no questions, short turns such as "But a score isn't a weight".
+- The short one is calm: "we" and "our paper", no jokes, no questions, short turns such as "But a score isn't a weight".
 - The long one is chatty: it says "you", asks questions, and voices the viewer's objection before answering it.
 - Both open on a concrete problem, with no greeting and no agenda. Both recap near the end.
 
-Ours sits between them: the Short's economy, with the long video's questions and objections.
+Ours sits between them: the short one's economy, with the long one's questions and objections.
 
 ## Structure
 
-- **One picture, one example (the Short).** Four papers in a small graph stay on screen for over two minutes while
+- **One picture, one example (the short one).** Four papers in a small graph stay on screen for over two minutes while
   labels, line weights and a lower panel change. A plain average gives the wrong topic; a minute later the same
   animation runs with attention weights and gives the right one. That repeat is the whole argument.
 - **A chain of bottlenecks (the long one).** Each fix exposes the next problem, and one chart of GPU use returns
   after each fix to show how far we have come.
 
-Under about 5 minutes, follow the Short. For longer videos, chain several such stories.
+Under about 5 minutes, follow the short one. For longer videos, chain several such stories.
 
 ## Motion
 
