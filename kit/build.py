@@ -47,6 +47,15 @@ def marks(chapter, quality):
     return json.loads((folder(chapter, quality) / "marks.json").read_text())
 
 
+def pace(notes):
+    """Average seconds between new motions; those within half a second count once."""
+    count, last = 0, -1.0
+    for at in notes["moves"]:
+        if at - last >= 0.5:
+            count, last = count + 1, at
+    return notes["length"] / max(count, 1)
+
+
 def is_fresh(chapter, beats, quality):
     stamp = folder(chapter, quality) / "stamp"
     return (stamp.exists() and stamp.read_text() == _stamp(chapter, beats, quality)

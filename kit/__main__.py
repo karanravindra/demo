@@ -9,7 +9,7 @@ import time
 from . import project
 from .project import BUILD, FINAL, ROOT
 
-MAX_STILL = 0.30  # share of the video that may be a held frame
+MAX_GAP = 3.0  # average seconds between one new motion and the next
 
 
 def stop(title, lines):
@@ -72,7 +72,11 @@ def cmd_lint(_):
 def _speech(beats):
     from . import voice
 
-    bad = voice.listen(beats)
+    try:
+        bad = voice.listen(beats)
+    except Exception as e:  # the speech-to-text model needs huggingface.co, which some networks block
+        print(f"  NOT CHECKED: pronunciation, because the speech-to-text model is unavailable ({type(e).__name__})")
+        return 0
     for score, b, heard in bad:
         print(f"  [{b.chapter}] {b.id}: sounds wrong ({score:.2f})\n      script: {b.spoken}\n      heard:  {heard}")
     return len(bad)
@@ -83,7 +87,7 @@ def cmd_voice(_):
 
     board, _ = storyboard()
     print(f"{voice.synthesize(board.beats)} new clips", flush=True)
-    if not _speech(board.beats):
+    if not _speech(board.beats) and (project.BUILD / "heard.json").exists():
         print("speech check ok: every clip was transcribed back correctly")
 
 
@@ -112,9 +116,15 @@ def _check(chapters, quality):
     speech = _speech([b for beats in chapters.values() for b in beats])
     total = sum(m["length"] for m in notes.values())
     share = sum(m["still"] for m in notes.values()) / max(total, 1)
-    count = sum(len(m["problems"]) for m in notes.values()) + speech
-    print(f"{total / 60:.1f} min, still frames {share:.0%} (limit {MAX_STILL:.0%}), {count} problems")
-    return count + (share > MAX_STILL)
+    pace = {c: build.pace(m) for c, m in notes.items()}
+    slow = {c: p for c, p in pace.items() if p > MAX_GAP}
+    for c, p in slow.items():
+        print(f"  [{c}] something new moves only every {p:.1f}s; aim for about 2s, at most {MAX_GAP:g}s")
+    count = sum(len(m["problems"]) for m in notes.values()) + speech + len(slow)
+    words = sum(len(b.spoken.split()) for beats in chapters.values() for b in beats)
+    print(f"{total / 60:.1f} min, {words / total * 60:.0f} words per minute, a new motion every "
+          f"{sum(pace[c] * notes[c]['length'] for c in notes) / total:.1f}s, still frames {share:.0%}, {count} problems")
+    return count
 
 
 def cmd_draft(args):

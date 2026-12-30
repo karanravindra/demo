@@ -53,6 +53,14 @@ def _overlap(a, b):
     return w * h / max(min(a.width * a.height, b.width * b.height), 1e-6)
 
 
+def _starts(animation, at=0.0, scale=1.0):
+    """When each movement inside an animation begins, looking into staggered groups."""
+    if not isinstance(animation, AnimationGroup) or not animation.animations:
+        return [at]
+    scale *= animation.run_time / max(animation.max_end_time, 1e-6)
+    return [s for a, start, _ in animation.anims_with_timings for s in _starts(a, at + start * scale, scale)]
+
+
 def _flat(animations):
     for a in animations:
         if isinstance(a, AnimationGroup):
@@ -70,20 +78,22 @@ class Narrated(MovingCameraScene):
             raise SystemExit(f"{self.chapter}.py has no matching chapter in storyboard.toml")
         self._todo, self._marks, self._problems, self._now = list(beats), [], {}, "start"
         self._still = self._still_run = 0.0
+        self._beat, self._began, self._cue, self._moves = None, 0.0, 0.0, []
 
     @contextmanager
     def beat(self, id, pad=0.2):
         """Play one storyboard beat; yields the narration length in seconds.
 
-        Size animations from it, `run_time=0.6 * t`, so the picture moves while the voice
-        speaks. Whatever is left over is a frozen frame. `ask` beats get a pause to think.
+        Place short motions on the words they belong to with `self.until("word")`. Size long
+        `live` sweeps from t, `run_time=0.6 * t`. `ask` beats get a pause to think.
         """
         if not self._todo or self._todo[0].id != id:
             expected = self._todo[0].id if self._todo else "no more beats"
             raise ValueError(f"beat {id!r} is out of order; the storyboard expects {expected!r}")
         beat, self._now = self._todo.pop(0), id
         length, start = voice.seconds(beat), self.time
-        pad += 1.2 if beat.ask else 0
+        pad += 0.7 if beat.ask else 0
+        self._beat, self._began, self._cue = beat, start, 0.0
         yield length
         left = length + pad - (self.time - start)
         if left < -1:
@@ -92,6 +102,21 @@ class Narrated(MovingCameraScene):
             self.wait(left)
         self._marks.append({"id": id, "start": start, "end": self.time})
         self._now = f"after {id}"
+
+    def until(self, phrase, lead=0.1):
+        """Hold until just before the voice says `phrase`, so the next motion lands on it.
+
+        with self.beat("scores"):              # "Each paper gets a score, and red wins."
+            self.until("score"); self.play(*bars.to(scores), run_time=0.5)
+            self.until("red wins"); self.play(Indicate(red), run_time=0.5)
+        Cues go in the order they are spoken. Until then the picture holds, or keeps following its updaters.
+        """
+        self._cue = voice.when(self._beat, phrase, self._cue)
+        left = self._began + self._cue - lead - self.time
+        if left > 1 / config.frame_rate:
+            self.wait(left)
+        elif left < -0.4:
+            self._problem(f"{phrase!r} is said {-left:.1f}s before its motion starts; shorten what comes before it")
 
     def play(self, *args, **kwargs):
         anims = list(_flat(args))
@@ -107,6 +132,8 @@ class Narrated(MovingCameraScene):
             if isinstance(a, Indicate) and a.scale_factor > 1.25:
                 self._problem(f"Indicate(scale_factor={a.scale_factor}) swells over its neighbours; use 1.2 or less")
         super().play(*args, **kwargs)
+        # play(run_time=...) stretches its animations, so read the timings after it has run.
+        self._moves += [start + s for a in self.animations or [] if not isinstance(a, Wait) for s in _starts(a)]
         # self.wait() also arrives here, as a Wait animation. It counts as still
         # unless something on screen is moving by itself.
         if anims and all(isinstance(a, Wait) for a in anims) and not self.should_update_mobjects():
@@ -171,5 +198,5 @@ class Narrated(MovingCameraScene):
         if self._todo:
             raise ValueError(f"beats never played: {[b.id for b in self._todo]}")
         out = Path(config.media_dir) / "marks.json"
-        out.write_text(json.dumps({"beats": self._marks, "length": self.time, "still": self._still,
+        out.write_text(json.dumps({"beats": self._marks, "moves": sorted(self._moves), "length": self.time, "still": self._still,
                                    "problems": [f"{where}: {text}" for text, where in self._problems.items()]}))
