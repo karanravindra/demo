@@ -151,7 +151,9 @@ def cmd_final(args):
     _render(chapters, "final")
     out = FINAL / "video.mp4"
     length = build.join(chapters, "final", out)
-    probe = subprocess.run([build.FFMPEG, "-v", "error", "-i", str(out), "-f", "null", "-"],
+    # passthrough: joined clips differ by under a millisecond, which rounding to 30 fps reports as an error
+    probe = subprocess.run([build.FFMPEG, "-v", "error", "-i", str(out), "-fps_mode", "passthrough",
+                            "-enc_time_base", "demux", "-f", "null", "-"],
                            capture_output=True, text=True)
     info = subprocess.run([build.FFMPEG, "-hide_banner", "-i", str(out)], capture_output=True, text=True).stderr
     if probe.returncode or probe.stderr.strip() or "1920x1080" not in info or "Audio: aac" not in info:

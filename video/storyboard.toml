@@ -1,19 +1,355 @@
-# The plan for the whole video, and the only place narration is written.
-# Format and rules: .claude/skills/generate-video/SKILL.md   Finished example: examples/demo/
-title = ""
-minutes = 4
+# Top five NanoGPT speedrun records. Source: github.com/KellerJordan/modded-nanogpt at 4ea6b93 (2026-09-28).
+title = "The five fastest NanoGPT records"
+minutes = 6.5
 
-# How Kokoro should say things. Captions keep the written form.
 [pronounce]
-# RLHF = "R L H F"
+GPUs = "G P Yous"
+MLP = "M L P"
+GPT-2 = "G P T two"
+Llama = "llama"
+Muon = "Mew-on"
 
-# [[chapter]]
-# id = "01_hook"              # matches video/chapters/01_hook.py
-#
-# [[chapter.beat]]
-# id = "guess"                # used as: with self.beat("guess") as t:
-# say = "One idea, one or two short sentences."
-# show = "what moves on screen, and why that explains the sentence"
-# kind = "live"               # live | picture | equation | text
-# ask = true                  # optional: viewer predicts; adds a short pause
-# source = "Table 1"          # required if `say` has a number; use "illustrative" for toy numbers
+[[chapter]]
+id = "01_clock"
+
+[[chapter.beat]]
+id = "race"
+say = "In 2024, it took 45 minutes on eight GPUs to train a small language model to a certain score, and the record today is under 40 seconds."
+show = "a yellow bar shoots across the frame on '45 minutes'; on 'under 40 seconds' a sliver appears below it"
+kind = "live"
+source = "modded-nanogpt README, world record history rows 1 and 92"
+
+[[chapter.beat]]
+id = "rules"
+say = "The rules barely move: same text, same eight GPUs, and the clock stops once the loss gets down to {3.28|three point two eight}."
+show = "a loss curve falls live toward a dashed line; on 'stops' the dot lands and the clock freezes"
+kind = "live"
+source = "README rules; curve points from a record 91 log"
+
+[[chapter.beat]]
+id = "five"
+say = "These are the five fastest official records, and we'll count down from number five, because the last jump is enormous."
+show = "five lanes fill like stopwatches; on 'last jump' the gap to the shortest bar lights up"
+kind = "live"
+source = "modded-nanogpt README, world record history rows 88 to 92"
+
+[[chapter]]
+id = "02_shared"
+
+[[chapter.beat]]
+id = "familiar"
+say = "They all start from something you'd recognise: words go in, blocks of attention and MLP refine them, and a guess at the next word comes out."
+show = "the sentence drops into a stack of blocks, a pulse climbs, and a guess pops out on 'guess'"
+kind = "picture"
+
+[[chapter.beat]]
+id = "more"
+say = "But a plain Llama stops there, and these don't, because they inherit tricks from nearly 90 earlier records."
+show = "on 'inherit' orange parts snap onto the blue stack one after another"
+kind = "picture"
+source = "modded-nanogpt README, world record history"
+
+[[chapter.beat]]
+id = "again"
+say = "Normally a word's embedding enters once, at the bottom. Here it gets added again further up, so deep layers never lose track of what they're reading."
+show = "on 'once' one arrow enters at the bottom; on 'again' more arrows plug in up the stack"
+kind = "picture"
+source = "model/gpt.py: value embeddings and x0 injection"
+
+[[chapter.beat]]
+id = "skips"
+say = "Extra skip connections jump over whole layers, and a tiny network decides, word by word, how much of each one to mix in."
+show = "arcs leap over blocks; on 'word by word' the words light in turn and the arcs' thickness changes with each"
+kind = "live"
+source = "MUDD skip connections, model/gpt.py; the mixing amounts shown are illustrative"
+
+[[chapter.beat]]
+id = "muon"
+say = "And the big weight matrices train with Muon, which evens out each update, so that no single direction hogs the step."
+show = "a stretched ellipse of arrows relaxes into a circle on 'evens out'"
+kind = "live"
+source = "README techniques list, Muon section; ellipse is schematic"
+
+[[chapter]]
+id = "03_credit"
+
+[[chapter.beat]]
+id = "wrong"
+say = "Now, number five. Our answer is playground, but say the model puts some of its chips on play instead. How wrong is that?"
+show = "three word bars grow: playground, play, banana; on 'play instead' its bar is ringed"
+kind = "live"
+source = "illustrative"
+ask = true
+
+[[chapter.beat]]
+id = "flat"
+say = "To the usual loss, it's exactly as wrong as banana, because only the one right word earns any credit."
+show = "on 'banana' play and banana swap heights back and forth while the credit meter does not move"
+kind = "live"
+source = "illustrative"
+
+[[chapter.beat]]
+id = "prefix"
+say = "So record 88 gives partial credit. It trims the answer from the end until what's left is a word the model already knows."
+show = "letters fall off playground one at a time; on 'already knows' play glows as a real token"
+kind = "live"
+source = "PR 337; prefix computed from the GPT-2 vocabulary"
+
+[[chapter.beat]]
+id = "quarter"
+say = "Predicting play now counts too, at a quarter of the weight, and that hint fades to nothing two thirds of the way through training."
+show = "on 'quarter' a small credit bar joins the big one; on 'fades' a marker sweeps through training and the small bar drains"
+kind = "live"
+source = "record 88 training stages: prefix weight 0.25, then 0.25 to 0, then 0"
+
+[[chapter.beat]]
+id = "time88"
+say = "The model learns a little faster, so it needs 15 fewer steps, and the clock reads {74.6|seventy four point six} seconds."
+show = "fifteen ticks fall off the end of the step row; the lane for 88 fills to 74.6"
+kind = "live"
+source = "PR 337: 1390 to 1375 steps; maintainer timing 74.6 s"
+
+[[chapter]]
+id = "04_eightbit"
+
+[[chapter.beat]]
+id = "sixteen"
+say = "Record 89 goes after the cost of each step. These models usually multiply 16 bit numbers, and 8 bit ones are a lot cheaper."
+show = "sixteen little squares per number; on '8 bit' half of them fall away"
+kind = "picture"
+source = "PR 342; bf16 to fp8"
+
+[[chapter.beat]]
+id = "grid"
+say = "The catch is that eight bits only give you a couple of hundred values to round to, so numbers have to be scaled to fit."
+show = "dots snap onto sparse grid marks; on 'scaled' the cloud is squeezed to fit inside the range"
+kind = "live"
+source = "8 bit e4m3 format: 2^8 codes; the cloud of numbers is illustrative"
+
+[[chapter.beat]]
+id = "biggest"
+say = "But the right scale depends on the biggest number, and you don't know that until you've computed them all. So do you have to go through them twice?"
+show = "bars appear one by one while a max line keeps jumping up; on 'twice' a second sweep threatens to start"
+kind = "live"
+source = "illustrative"
+ask = true
+
+[[chapter.beat]]
+id = "yesterday"
+say = "No, you just use the biggest one from the step before, plus some headroom, because neighbouring steps look almost the same."
+show = "the last step's max line slides over onto the new step; on 'headroom' it lifts; bars jitter underneath over several steps"
+kind = "live"
+source = "record 89 code: delayed scale with headroom 1.80; bars are illustrative"
+
+[[chapter.beat]]
+id = "time89"
+say = "Doing that for the second half of every MLP block saves about 0.8 seconds."
+show = "the lane for 89 fills to 73.8, a small notch below 74.6"
+kind = "live"
+source = "PR 342: MLP down projection; maintainer timing 73.8 s, minus 0.8"
+
+[[chapter]]
+id = "05_narrow"
+
+[[chapter.beat]]
+id = "jobs"
+say = "Number three looks inside attention, which has two jobs. Queries and keys decide where to look, and values carry back what they find."
+show = "from the last word, thin search beams fan to earlier words; on 'values' a fat packet travels back along the strongest one"
+kind = "picture"
+
+[[chapter.beat]]
+id = "question"
+say = "So does deciding where to look really need vectors as wide as the message itself?"
+show = "query, key and value strips of equal width line up; the query and key strips tremble"
+kind = "picture"
+ask = true
+
+[[chapter.beat]]
+id = "shrink"
+say = "Record 90 says no. Queries and keys drop from 128 numbers per head to 96, while the values keep all 128."
+show = "on 'drop' the Q and K strips lose a quarter of their cells while V holds"
+kind = "live"
+source = "record 90 README: QK head width 128 to 96, V stays 128"
+
+[[chapter.beat]]
+id = "root"
+say = "It's stingy with memory too. The MLP squares its numbers, so it only stores the square, and takes the root when it needs the original back."
+show = "3 becomes 9; the 3 is thrown away on 'only stores'; on 'takes the root' it comes back out of the 9"
+kind = "equation"
+source = "record 90 README: pre reconstructed as sqrt(post); 3 and 9 are an example"
+
+[[chapter.beat]]
+id = "time90"
+say = "Add 8 bit math for attention and for the whole backward pass of the MLP, and that's nearly 6 seconds gone."
+show = "the eight bit squares spread over Q, K, V and MLP; the lane for 90 drops to 68.0"
+kind = "live"
+source = "PR 344: maintainer timing 73.8 to about 68.0 s"
+
+[[chapter]]
+id = "06_impossible"
+
+[[chapter.beat]]
+id = "ground"
+say = "Number two never touches training at all. Say the text so far ends in play. Could the next token be ground?"
+show = "the play tile waits, the ground tile drifts toward it and hesitates"
+kind = "picture"
+ask = true
+
+[[chapter.beat]]
+id = "never"
+say = "It can't be, because the tokenizer always writes playground as one single token, so play followed by ground never happens."
+show = "on 'one single token' the two tiles fuse into one; the pair is crossed out"
+kind = "picture"
+source = "canonical_mask.py, record 91; checked on the GPT-2 vocabulary"
+
+[[chapter.beat]]
+id = "waste"
+say = "After play, there are 397 tokens ruled out like that, and the model still wastes a bit of probability on them."
+show = "a wall of candidate words; on '397' the impossible ones turn red in a wave"
+kind = "live"
+source = "computed with the record's own canonical_mask.py"
+
+[[chapter.beat]]
+id = "mask"
+say = "So in the final test, record 91 crosses them out and hands their share to words that can actually come next."
+show = "red bars drain and their amount flows into the legal bars, which grow"
+kind = "live"
+source = "PR 350; probabilities are illustrative"
+
+[[chapter.beat]]
+id = "time91"
+say = "It's the same model with a fairer exam, and the score improves enough to stop training a few steps sooner."
+show = "the loss dot drops a notch under the line; the lane for 91 fills to 67.6"
+kind = "live"
+source = "PR 350: 5 steps cut, 68.0 to 67.6 s"
+
+[[chapter]]
+id = "07_sampled"
+
+[[chapter.beat]]
+id = "jump"
+say = "And then comes number one. Record 92 rebuilt almost everything, and the clock falls off a cliff to {39.9|thirty nine point nine} seconds."
+show = "the lanes stand at 67.6, then the last lane snaps back to 39.9"
+kind = "live"
+source = "modded-nanogpt README, world record history row 92: 0.665 minutes"
+
+[[chapter.beat]]
+id = "fifty"
+say = "Start with the last layer. For every single token, the model scores all 50 thousand words, just to learn that one of them was right."
+show = "a field of dots lights up row by row; on 'one of them' a single green dot shines"
+kind = "live"
+source = "model vocab 50,304 (README record 92)"
+
+[[chapter.beat]]
+id = "sample"
+say = "Early on that's overkill, so it only scores about 10 thousand: every answer in the batch, plus a rotating sample of wrong ones."
+show = "most dots go dark; on 'rotating' the lit set sweeps to new dots, step after step"
+kind = "live"
+source = "sampled_softmax.py: P = 10,240, stride 20,011"
+
+[[chapter.beat]]
+id = "cheating"
+say = "Isn't that cheating? It does bend the training signal a little, so the sample grows, the last steps use every word, and the final test always does."
+show = "a slider for sample size climbs 10k, 14k, 25k, all; the field fills in"
+kind = "live"
+source = "sampled_softmax.py schedule; record 92 README disclosures"
+
+[[chapter]]
+id = "08_table"
+
+[[chapter.beat]]
+id = "lookup"
+say = "The second trick is plain memory. Take the last two tokens, scramble them into a row number, and fetch whatever's been learned in that row."
+show = "'to the' slides into a hash box, digits spin, a row in a tall table lights and a strip flies out"
+kind = "live"
+source = "ngram_table.py; row 15,005,970 computed with the record's own hash"
+
+[[chapter.beat]]
+id = "three"
+say = "It does the same with the last three, so common phrases get their own entry, and the network doesn't have to work them out from scratch."
+show = "'ran to the' slides in, a second row lights lower down; both strips add into the model"
+kind = "live"
+source = "ngram_table.py; row 77,105,368 computed with the record's own hash"
+
+[[chapter.beat]]
+id = "size"
+say = "Earlier records had a table like this with 377 thousand rows. This one has nearly 85 million."
+show = "a small purple square; on 'This one' it grows, to scale, to 224 times the area"
+kind = "live"
+source = "record 92 README: 377,280 to 84,602,880 rows"
+
+[[chapter.beat]]
+id = "params"
+say = "So how big is this model, really? The transformer is still about the size of the small GPT-2, but with the table it's 65 billion numbers."
+show = "a parameter counter runs up to 65 billion while the transformer shrinks to a speck beside the table"
+kind = "live"
+source = "record 92 README disclosures: 65.3 billion, 124M-class transformer"
+ask = true
+
+[[chapter.beat]]
+id = "sparse"
+say = "And it barely slows anything down, because each step only touches the small slice of rows that its own words point to."
+show = "the giant table stays dark while a sprinkle of rows flash each step"
+kind = "live"
+source = "record 92 README: lookup, sparse row updates; dose grid 39.0 s to 39.5 s"
+
+[[chapter]]
+id = "09_anvil"
+
+[[chapter.beat]]
+id = "push"
+say = "Then there's the optimizer. Remember how Muon evens out an update? It does it in steps, pushing the strength of every direction toward one."
+show = "eight uneven bars climb toward a line at one, map after map"
+kind = "live"
+source = "anvil.py ANVIL_MAPS, real coefficients; starting bars are illustrative"
+
+[[chapter.beat]]
+id = "rails"
+say = "The new one is called Anvil. It retunes those steps, and blends two memories of past gradients, one quick and one slow."
+show = "a noisy line scrolls; a quick curve hugs it and a slow one glides; on 'blends' a third runs between"
+kind = "live"
+source = "anvil.py: betas 0.85 and 0.98; the noisy signal is illustrative"
+
+[[chapter.beat]]
+id = "replay"
+say = "It also records a whole training step once, and then the GPUs just replay it, instead of waiting for Python to call out every move."
+show = "a stuttering row of call, work, call, work; on 'replay' the calls vanish and the work blocks slam together"
+kind = "picture"
+source = "record 92 README: CUDA-graph capture; timeline is schematic"
+
+[[chapter.beat]]
+id = "bill"
+say = "So where did the 34 seconds go? The author pulled the pieces out one at a time, and the sampling and the table came out on top."
+show = "a waterfall steps from 73.9 down to 39.9, one labelled piece at a time; the two largest light up"
+kind = "live"
+source = "record 92 README ablation table"
+
+[[chapter]]
+id = "10_finish"
+
+[[chapter.beat]]
+id = "doubt"
+say = "Not everyone's happy. Some commenters objected to the size of that table, and beating one small target doesn't prove this works on bigger models."
+show = "the speck and the table return, with speech bubbles; on 'bigger models' a large dashed outline appears with a question mark"
+kind = "picture"
+source = "PR 360 discussion; README FAQ on scaling"
+
+[[chapter.beat]]
+id = "next"
+say = "And the record may not last, because there are open submissions, not accepted yet, that claim about 26 seconds."
+show = "a dashed ghost lane slides in under 39.9 and stops at 26"
+kind = "live"
+source = "PR 453, still open when read: 25.9 s claimed"
+
+[[chapter.beat]]
+id = "recap"
+say = "So that's how 45 minutes became 40 seconds: partial credit, rougher numbers, narrower glances, no impossible words, and one enormous phone book."
+show = "the five lanes return, each icon landing on its lane as it's named"
+kind = "picture"
+source = "modded-nanogpt README, world record history"
+
+[[chapter.beat]]
+id = "end"
+say = "Our kids made it to the playground, and it took less time than it did to explain it."
+show = "the sentence completes itself, and the stopwatch stops at 39.9"
+kind = "picture"

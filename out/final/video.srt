@@ -1,0 +1,419 @@
+1
+00:00:00,000 --> 00:00:05,331
+In 2024, it took 45 minutes on eight GPUs to train a small language
+
+2
+00:00:05,331 --> 00:00:10,661
+model to a certain score, and the record today is under 40 seconds.
+
+3
+00:00:11,200 --> 00:00:13,007
+The rules barely move:
+
+4
+00:00:13,007 --> 00:00:19,577
+same text, same eight GPUs, and the clock stops once the loss gets down to 3.28.
+
+5
+00:00:20,133 --> 00:00:23,919
+These are the five fastest official records, and we'll count
+
+6
+00:00:23,919 --> 00:00:27,515
+down from number five, because the last jump is enormous.
+
+7
+00:00:28,067 --> 00:00:31,221
+They all start from something you'd recognise:
+
+8
+00:00:31,221 --> 00:00:34,855
+words go in, blocks of attention and MLP refine them,
+
+9
+00:00:34,855 --> 00:00:37,529
+and a guess at the next word comes out.
+
+10
+00:00:37,700 --> 00:00:40,661
+But a plain Llama stops there, and these don't,
+
+11
+00:00:40,661 --> 00:00:44,377
+because they inherit tricks from nearly 90 earlier records.
+
+12
+00:00:44,567 --> 00:00:47,998
+Normally a word's embedding enters once, at the bottom.
+
+13
+00:00:47,998 --> 00:00:50,743
+Here it gets added again further up, so deep
+
+14
+00:00:50,743 --> 00:00:53,737
+layers never lose track of what they're reading.
+
+15
+00:00:53,933 --> 00:00:59,309
+Extra skip connections jump over whole layers, and a tiny network decides,
+
+16
+00:00:59,309 --> 00:01:02,578
+word by word, how much of each one to mix in.
+
+17
+00:01:03,133 --> 00:01:07,040
+And the big weight matrices train with Muon, which evens out
+
+18
+00:01:07,040 --> 00:01:10,621
+each update, so that no single direction hogs the step.
+
+19
+00:01:11,167 --> 00:01:12,249
+Now, number five.
+
+20
+00:01:12,249 --> 00:01:17,535
+Our answer is playground, but say the model puts some of its chips on play instead.
+
+21
+00:01:17,535 --> 00:01:18,681
+How wrong is that?
+
+22
+00:01:19,567 --> 00:01:22,916
+To the usual loss, it's exactly as wrong as banana,
+
+23
+00:01:22,916 --> 00:01:26,135
+because only the one right word earns any credit.
+
+24
+00:01:26,700 --> 00:01:29,030
+So record 88 gives partial credit.
+
+25
+00:01:29,030 --> 00:01:32,113
+It trims the answer from the end until what's
+
+26
+00:01:32,113 --> 00:01:34,785
+left is a word the model already knows.
+
+27
+00:01:34,967 --> 00:01:38,605
+Predicting play now counts too, at a quarter of the weight, and
+
+28
+00:01:38,605 --> 00:01:42,417
+that hint fades to nothing two thirds of the way through training.
+
+29
+00:01:42,600 --> 00:01:46,045
+The model learns a little faster, so it needs
+
+30
+00:01:46,045 --> 00:01:49,797
+15 fewer steps, and the clock reads 74.6 seconds.
+
+31
+00:01:50,333 --> 00:01:53,602
+Record 89 goes after the cost of each step.
+
+32
+00:01:53,602 --> 00:01:59,608
+These models usually multiply 16 bit numbers, and 8 bit ones are a lot cheaper.
+
+33
+00:02:00,167 --> 00:02:03,877
+The catch is that eight bits only give you a couple of hundred
+
+34
+00:02:03,877 --> 00:02:07,228
+values to round to, so numbers have to be scaled to fit.
+
+35
+00:02:07,933 --> 00:02:10,871
+But the right scale depends on the biggest number, and
+
+36
+00:02:10,871 --> 00:02:13,646
+you don't know that until you've computed them all.
+
+37
+00:02:13,646 --> 00:02:15,823
+So do you have to go through them twice?
+
+38
+00:02:16,700 --> 00:02:19,913
+No, you just use the biggest one from the step before,
+
+39
+00:02:19,913 --> 00:02:23,959
+plus some headroom, because neighbouring steps look almost the same.
+
+40
+00:02:24,133 --> 00:02:30,256
+Doing that for the second half of every MLP block saves about 0.8 seconds.
+
+41
+00:02:30,800 --> 00:02:34,476
+Number three looks inside attention, which has two jobs.
+
+42
+00:02:34,476 --> 00:02:39,466
+Queries and keys decide where to look, and values carry back what they find.
+
+43
+00:02:40,000 --> 00:02:45,291
+So does deciding where to look really need vectors as wide as the message itself?
+
+44
+00:02:46,167 --> 00:02:47,871
+Record 90 says no.
+
+45
+00:02:47,871 --> 00:02:52,323
+Queries and keys drop from 128 numbers per head
+
+46
+00:02:52,323 --> 00:02:55,827
+to 96, while the values keep all 128.
+
+47
+00:02:56,367 --> 00:02:58,327
+It's stingy with memory too.
+
+48
+00:02:58,327 --> 00:03:02,388
+The MLP squares its numbers, so it only stores the square,
+
+49
+00:03:02,388 --> 00:03:05,959
+and takes the root when it needs the original back.
+
+50
+00:03:06,500 --> 00:03:10,277
+Add 8 bit math for attention and for the whole backward
+
+51
+00:03:10,277 --> 00:03:13,711
+pass of the MLP, and that's nearly 6 seconds gone.
+
+52
+00:03:14,333 --> 00:03:17,165
+Number two never touches training at all.
+
+53
+00:03:17,165 --> 00:03:19,444
+Say the text so far ends in play.
+
+54
+00:03:19,444 --> 00:03:21,585
+Could the next token be ground?
+
+55
+00:03:22,467 --> 00:03:26,577
+It can't be, because the tokenizer always writes playground as
+
+56
+00:03:26,577 --> 00:03:30,488
+one single token, so play followed by ground never happens.
+
+57
+00:03:31,033 --> 00:03:35,242
+After play, there are 397 tokens ruled out like that, and
+
+58
+00:03:35,242 --> 00:03:39,081
+the model still wastes a bit of probability on them.
+
+59
+00:03:39,633 --> 00:03:43,055
+So in the final test, record 91 crosses them out and
+
+60
+00:03:43,055 --> 00:03:46,673
+hands their share to words that can actually come next.
+
+61
+00:03:47,233 --> 00:03:50,020
+It's the same model with a fairer exam, and the
+
+62
+00:03:50,020 --> 00:03:53,459
+score improves enough to stop training a few steps sooner.
+
+63
+00:03:54,000 --> 00:03:56,069
+And then comes number one.
+
+64
+00:03:56,069 --> 00:04:00,047
+Record 92 rebuilt almost everything, and the clock
+
+65
+00:04:00,047 --> 00:04:02,753
+falls off a cliff to 39.9 seconds.
+
+66
+00:04:03,300 --> 00:04:05,044
+Start with the last layer.
+
+67
+00:04:05,044 --> 00:04:08,801
+For every single token, the model scores all 50 thousand
+
+68
+00:04:08,801 --> 00:04:12,021
+words, just to learn that one of them was right.
+
+69
+00:04:12,200 --> 00:04:16,357
+Early on that's overkill, so it only scores about 10 thousand:
+
+70
+00:04:16,357 --> 00:04:20,648
+every answer in the batch, plus a rotating sample of wrong ones.
+
+71
+00:04:20,967 --> 00:04:22,273
+Isn't that cheating?
+
+72
+00:04:22,273 --> 00:04:26,390
+It does bend the training signal a little, so the sample grows,
+
+73
+00:04:26,390 --> 00:04:30,441
+the last steps use every word, and the final test always does.
+
+74
+00:04:31,000 --> 00:04:33,078
+The second trick is plain memory.
+
+75
+00:04:33,078 --> 00:04:36,226
+Take the last two tokens, scramble them into a row
+
+76
+00:04:36,226 --> 00:04:39,626
+number, and fetch whatever's been learned in that row.
+
+77
+00:04:39,800 --> 00:04:43,446
+It does the same with the last three, so common phrases get their
+
+78
+00:04:43,446 --> 00:04:47,373
+own entry, and the network doesn't have to work them out from scratch.
+
+79
+00:04:47,933 --> 00:04:53,238
+Earlier records had a table like this with 377 thousand rows.
+
+80
+00:04:53,238 --> 00:04:55,933
+This one has nearly 85 million.
+
+81
+00:04:56,100 --> 00:04:58,529
+So how big is this model, really?
+
+82
+00:04:58,529 --> 00:05:02,357
+The transformer is still about the size of the small
+
+83
+00:05:02,357 --> 00:05:06,037
+GPT-2, but with the table it's 65 billion numbers.
+
+84
+00:05:06,933 --> 00:05:11,104
+And it barely slows anything down, because each step only touches
+
+85
+00:05:11,104 --> 00:05:14,440
+the small slice of rows that its own words point to.
+
+86
+00:05:15,000 --> 00:05:16,696
+Then there's the optimizer.
+
+87
+00:05:16,696 --> 00:05:19,083
+Remember how Muon evens out an update?
+
+88
+00:05:19,083 --> 00:05:23,606
+It does it in steps, pushing the strength of every direction toward one.
+
+89
+00:05:24,167 --> 00:05:25,950
+The new one is called Anvil.
+
+90
+00:05:25,950 --> 00:05:28,944
+It retunes those steps, and blends two memories
+
+91
+00:05:28,944 --> 00:05:31,619
+of past gradients, one quick and one slow.
+
+92
+00:05:32,300 --> 00:05:36,690
+It also records a whole training step once, and then the GPUs just
+
+93
+00:05:36,690 --> 00:05:40,947
+replay it, instead of waiting for Python to call out every move.
+
+94
+00:05:41,500 --> 00:05:43,515
+So where did the 34 seconds go?
+
+95
+00:05:43,515 --> 00:05:46,569
+The author pulled the pieces out one at a time,
+
+96
+00:05:46,569 --> 00:05:49,624
+and the sampling and the table came out on top.
+
+97
+00:05:50,167 --> 00:05:51,508
+Not everyone's happy.
+
+98
+00:05:51,508 --> 00:05:55,530
+Some commenters objected to the size of that table, and beating
+
+99
+00:05:55,530 --> 00:05:59,297
+one small target doesn't prove this works on bigger models.
+
+100
+00:05:59,833 --> 00:06:03,127
+And the record may not last, because there are open
+
+101
+00:06:03,127 --> 00:06:06,937
+submissions, not accepted yet, that claim about 26 seconds.
+
+102
+00:06:07,133 --> 00:06:10,223
+So that's how 45 minutes became 40 seconds:
+
+103
+00:06:10,223 --> 00:06:14,031
+partial credit, rougher numbers, narrower glances, no
+
+104
+00:06:14,031 --> 00:06:17,337
+impossible words, and one enormous phone book.
+
+105
+00:06:17,900 --> 00:06:22,537
+Our kids made it to the playground, and it took less time than it did to explain it.
