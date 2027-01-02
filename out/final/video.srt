@@ -1,0 +1,295 @@
+1
+00:00:00,000 --> 00:00:04,818
+Drop fifty marbles at random onto this strange landscape, let them roll, and
+
+2
+00:00:04,818 --> 00:00:08,875
+they gather in two valleys, with about seven in ten on the left.
+
+3
+00:00:09,067 --> 00:00:12,153
+And that's the same shape as our data, in blue.
+
+4
+00:00:12,153 --> 00:00:15,829
+So every marble that settles here is a brand new sample.
+
+5
+00:00:16,000 --> 00:00:18,342
+Most image generators run on a clock.
+
+6
+00:00:18,342 --> 00:00:21,001
+They go from noise to picture over a fixed
+
+7
+00:00:21,001 --> 00:00:23,723
+stretch of time, and then the ride is over.
+
+8
+00:00:23,900 --> 00:00:27,775
+But here you can keep on rolling, a hundred steps, even four
+
+9
+00:00:27,775 --> 00:00:32,360
+hundred steps, and while the marbles jiggle around, the pile stays put.
+
+10
+00:00:32,533 --> 00:00:37,461
+So how would you sculpt a landscape like that, if all you had was a bag of examples?
+
+11
+00:00:38,733 --> 00:00:39,810
+Here's the setup.
+
+12
+00:00:39,810 --> 00:00:42,975
+A neural network decides how high the ground is at
+
+13
+00:00:42,975 --> 00:00:46,141
+every point, and that height is called the energy.
+
+14
+00:00:46,333 --> 00:00:50,516
+Marbles roll downhill with a bit of random jiggle, which is called
+
+15
+00:00:50,516 --> 00:00:54,952
+Langevin dynamics, and the low ground ends up collecting most of them.
+
+16
+00:00:55,133 --> 00:01:00,270
+The classic recipe compares the data with marbles that have completely settled, so
+
+17
+00:01:00,270 --> 00:01:04,593
+before every single correction, you roll, and you roll, and you wait.
+
+18
+00:01:05,033 --> 00:01:08,603
+And if you lose patience and stop early, you're correcting a
+
+19
+00:01:08,603 --> 00:01:12,649
+pile that never finished forming, so the corrections come out wrong.
+
+20
+00:01:13,233 --> 00:01:15,527
+This paper's move is to stop waiting.
+
+21
+00:01:15,527 --> 00:01:18,130
+Roll for just a few steps, say eight, look
+
+22
+00:01:18,130 --> 00:01:21,105
+at where the marbles actually are, and fix that.
+
+23
+00:01:21,300 --> 00:01:25,958
+Each marble gets pulled toward the real examples near it, and pushed away
+
+24
+00:01:25,958 --> 00:01:29,977
+from other marbles, so a crowded spot spills into an empty one.
+
+25
+00:01:30,167 --> 00:01:31,874
+But you can't grab the marbles.
+
+26
+00:01:31,874 --> 00:01:34,243
+You can only move the ground, so the ground
+
+27
+00:01:34,243 --> 00:01:36,887
+sinks in the places where they should have gone.
+
+28
+00:01:37,067 --> 00:01:40,198
+Do that over and over, always from fresh noise, and
+
+29
+00:01:40,198 --> 00:01:44,128
+two valleys carve themselves out while the mismatch drains away.
+
+30
+00:01:44,300 --> 00:01:45,831
+There's one snag, though.
+
+31
+00:01:45,831 --> 00:01:50,793
+This marble took eight steps to get here, so which of those steps gets the blame?
+
+32
+00:01:51,667 --> 00:01:55,400
+If you do the calculus exactly, the earliest steps grab about
+
+33
+00:01:55,400 --> 00:01:59,133
+ninety percent of the update, and it's expensive to work out.
+
+34
+00:01:59,333 --> 00:02:02,168
+So the authors take a shortcut, and hand the very
+
+35
+00:02:02,168 --> 00:02:05,119
+same message straight to every step along the path.
+
+36
+00:02:05,700 --> 00:02:10,800
+After training, we stop the marbles at step eight, and the match is nearly perfect.
+
+37
+00:02:10,800 --> 00:02:11,722
+So are we done?
+
+38
+00:02:12,600 --> 00:02:13,795
+Let's keep rolling.
+
+39
+00:02:13,795 --> 00:02:17,317
+By step thirty-two the left pile has slid right past the
+
+40
+00:02:17,317 --> 00:02:21,279
+data and bunched up, and the mismatch has grown about fivefold.
+
+41
+00:02:21,467 --> 00:02:25,476
+Nobody ever checked what happens after step eight, so the marbles were
+
+42
+00:02:25,476 --> 00:02:29,198
+only passing through the right place, and they were still moving.
+
+43
+00:02:29,367 --> 00:02:32,469
+The fix is to ring the bell at a random moment.
+
+44
+00:02:32,469 --> 00:02:36,034
+Sometimes it's eight steps, sometimes ninety-six, with
+
+45
+00:02:36,034 --> 00:02:38,476
+the short rolls coming up more often.
+
+46
+00:02:38,667 --> 00:02:42,651
+Short rolls make the slopes steep, so marbles arrive quickly.
+
+47
+00:02:42,651 --> 00:02:47,157
+Long rolls raise the walls on the far side, so they don't wander off.
+
+48
+00:02:47,333 --> 00:02:51,201
+Now run it again with the same marbles and the same noise.
+
+49
+00:02:51,201 --> 00:02:55,803
+We go past thirty-two, past ninety-six, and this time the pile holds.
+
+50
+00:02:56,000 --> 00:02:59,356
+The data has become an attractor, a place you fall into
+
+51
+00:02:59,356 --> 00:03:03,261
+and don't leave, which is why they call this attractor modeling.
+
+52
+00:03:03,833 --> 00:03:06,023
+So does it work on real images?
+
+53
+00:03:06,023 --> 00:03:10,191
+Here's an earlier energy model with 609 million parameters,
+
+54
+00:03:10,191 --> 00:03:13,865
+and here's the smallest new one, with eight million.
+
+55
+00:03:14,033 --> 00:03:17,113
+On ImageNet, the little one wins.
+
+56
+00:03:17,113 --> 00:03:24,204
+It scores 3.54 against 3.82 on FID, where lower means closer to real photos.
+
+57
+00:03:24,400 --> 00:03:29,083
+Scaled up to 460 million it gets down to 1.59,
+
+58
+00:03:29,083 --> 00:03:34,683
+which beats the well known diffusion model DiT at 2.27.
+
+59
+00:03:34,867 --> 00:03:38,091
+It isn't the best in their table, though.
+
+60
+00:03:38,091 --> 00:03:41,315
+A flow model with an extra training trick
+
+61
+00:03:41,315 --> 00:03:44,932
+gets 1.42, and a one-step generator gets 1.54.
+
+62
+00:03:45,500 --> 00:03:47,541
+But owning a landscape has a perk.
+
+63
+00:03:47,541 --> 00:03:50,063
+If you have a second one, say a slope that
+
+64
+00:03:50,063 --> 00:03:52,945
+favours the right, you can just add the heights.
+
+65
+00:03:53,233 --> 00:03:56,973
+Now the marbles settle only where both landscapes agree, so
+
+66
+00:03:56,973 --> 00:03:59,761
+you can stack one request on top of another.
+
+67
+00:03:59,933 --> 00:04:00,988
+It's not magic.
+
+68
+00:04:00,988 --> 00:04:05,345
+Asked to place one object in a scene, it's right 98 percent of
+
+69
+00:04:05,345 --> 00:04:09,491
+the time, with two it's 79, and with three it's about half.
+
+70
+00:04:09,667 --> 00:04:11,346
+And you do have to roll.
+
+71
+00:04:11,346 --> 00:04:17,013
+These images took 64 steps each, while that one-step generator needs exactly one.
+
+72
+00:04:17,200 --> 00:04:18,579
+But remember our marbles.
+
+73
+00:04:18,579 --> 00:04:20,841
+They don't need a clock to tell them when
+
+74
+00:04:20,841 --> 00:04:23,875
+they've arrived, because the ground does that for them.
