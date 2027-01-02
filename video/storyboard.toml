@@ -1,19 +1,216 @@
-# The plan for the whole video, and the only place narration is written.
-# Format and rules: .claude/skills/generate-video/SKILL.md   Finished example: examples/demo/
-title = ""
+# arXiv 2612.50291, Attractor Modeling (Gao and Du). Marble scenes are a real 1-D run of the recipe: video/toy.py.
+title = "Attractor Modeling: a landscape that knows when to stop"
 minutes = 4
 
-# How Kokoro should say things. Captions keep the written form.
 [pronounce]
-# RLHF = "R L H F"
+Langevin = "Lonj-van"
+ImageNet = "Image Net"
+DiT = "D I T"
+FID = "F I D"
 
-# [[chapter]]
-# id = "01_hook"              # matches video/chapters/01_hook.py
-#
-# [[chapter.beat]]
-# id = "guess"                # used as: with self.beat("guess") as t:
-# say = "One idea, one or two short sentences."
-# show = "what moves on screen, and why that explains the sentence"
-# kind = "live"               # live | picture | equation | text
-# ask = true                  # optional: viewer predicts; adds a short pause
-# source = "Table 1"          # required if `say` has a number; use "illustrative" for toy numbers
+[[chapter]]
+id = "01_marbles"
+[[chapter.beat]]
+id = "drop"
+say = "Drop fifty marbles at random onto this strange landscape, let them roll, and they gather in two valleys, with about seven in ten on the left."
+show = "marbles drop on 'drop', roll on 'roll'; the valleys fill and on 'seven in ten' 70% and 30% land over the piles"
+kind = "live"
+source = "illustrative"
+[[chapter.beat]]
+id = "match"
+say = "And that's the same shape as our data, in blue. So every marble that settles here is a brand new sample."
+show = "on 'data' the blue shape rises behind the orange outline; on 'sample' a few marbles hop"
+kind = "picture"
+[[chapter.beat]]
+id = "clock"
+say = "Most image generators run on a clock. They go from noise to picture over a fixed stretch of time, and then the ride is over."
+show = "a timeline fills from 'noise' to 'picture' as a dot rides it; on 'over' a wall drops at the end"
+kind = "picture"
+source = "Sec. 1"
+[[chapter.beat]]
+id = "stay"
+say = "But here you can keep on rolling, a hundred steps, even four hundred steps, and while the marbles jiggle around, the pile stays put."
+show = "the step counter races to 400 while marbles jiggle and the orange outline hugs the blue shape"
+kind = "live"
+source = "illustrative"
+[[chapter.beat]]
+id = "sculpt"
+say = "So how would you sculpt a landscape like that, if all you had was a bag of examples?"
+show = "on 'sculpt' the landscape melts flat and the marbles fly back to their random starts"
+kind = "live"
+ask = true
+
+[[chapter]]
+id = "02_wait"
+[[chapter.beat]]
+id = "energy"
+say = "Here's the setup. A neural network decides how high the ground is at every point, and that height is called the energy."
+show = "on 'how high' a probe slides along the ground with a height arrow that follows it; on 'energy' it gets its name"
+kind = "live"
+[[chapter.beat]]
+id = "roll"
+say = "Marbles roll downhill with a bit of random jiggle, which is called Langevin dynamics, and the low ground ends up collecting most of them."
+show = "on 'roll' the marbles start moving over a rough, half-trained landscape; the name lands on 'Langevin'"
+kind = "live"
+source = "Eq. 2"
+[[chapter.beat]]
+id = "old"
+say = "The classic recipe compares the data with marbles that have completely settled, so before every single correction, you roll, and you roll, and you wait."
+show = "the step counter climbs and climbs while the marbles creep; an hourglass card turns over on 'wait'"
+kind = "live"
+source = "Abstract, Sec. 1"
+[[chapter.beat]]
+id = "bias"
+say = "And if you lose patience and stop early, you're correcting a pile that never finished forming, so the corrections come out wrong."
+show = "on 'stop early' the steps rewind and freeze; on 'wrong' the outline flashes red"
+kind = "live"
+source = "Sec. 1"
+
+[[chapter]]
+id = "03_trick"
+[[chapter.beat]]
+id = "idea"
+say = "This paper's move is to stop waiting. Roll for just a few steps, say eight, look at where the marbles actually are, and fix that."
+show = "marbles roll eight steps and freeze on 'eight'; on 'actually are' the orange outline lights up against the blue"
+kind = "live"
+source = "Sec. 3.1, Eq. 4"
+[[chapter.beat]]
+id = "pull"
+say = "Each marble gets pulled toward the real examples near it, and pushed away from other marbles, so a crowded spot spills into an empty one."
+show = "blue pull arrows grow on 'pulled', computed from the real drift; marbles lean along them on 'spills'"
+kind = "picture"
+source = "Eq. 3"
+[[chapter.beat]]
+id = "ground"
+say = "But you can't grab the marbles. You can only move the ground, so the ground sinks in the places where they should have gone."
+show = "on 'move the ground' the landscape takes its first dips and the marbles slide with it"
+kind = "live"
+[[chapter.beat]]
+id = "train"
+say = "Do that over and over, always from fresh noise, and two valleys carve themselves out while the mismatch drains away."
+show = "the landscape trains live; valleys deepen and the red mismatch bar shrinks"
+kind = "live"
+source = "Algorithm 1; toy run"
+[[chapter.beat]]
+id = "blame"
+say = "There's one snag, though. This marble took eight steps to get here, so which of those steps gets the blame?"
+show = "one marble's eight positions light up as a trail, one by one"
+kind = "picture"
+ask = true
+source = "illustrative"
+[[chapter.beat]]
+id = "exact"
+say = "If you do the calculus exactly, the earliest steps grab about ninety percent of the update, and it's expensive to work out."
+show = "eight blame bars grow over the trail; on 'ninety percent' the first ones shoot up and the rest sink"
+kind = "picture"
+source = "Sec. 3.2"
+[[chapter.beat]]
+id = "direct"
+say = "So the authors take a shortcut, and hand the very same message straight to every step along the path."
+show = "on 'same message' a dot flies from the end to every step and the bars level out"
+kind = "picture"
+source = "Sec. 3.2, Eq. 6"
+
+[[chapter]]
+id = "04_bell"
+[[chapter.beat]]
+id = "done"
+say = "After training, we stop the marbles at step eight, and the match is nearly perfect. So are we done?"
+show = "marbles roll to step 8, the outline snaps onto the blue shape and the mismatch bar almost vanishes"
+kind = "live"
+ask = true
+source = "illustrative"
+[[chapter.beat]]
+id = "slide"
+say = "Let's keep rolling. By step thirty-two the left pile has slid right past the data and bunched up, and the mismatch has grown about fivefold."
+show = "the counter runs to 32; the left pile slides off the blue shape and the red bar grows back"
+kind = "live"
+source = "illustrative: toy run, 0.033 to 0.177"
+[[chapter.beat]]
+id = "why"
+say = "Nobody ever checked what happens after step eight, so the marbles were only passing through the right place, and they were still moving."
+show = "rewind to step 8; on 'passing through' arrows show the left marbles still heading downhill"
+kind = "live"
+source = "Sec. 3.1"
+[[chapter.beat]]
+id = "bell"
+say = "The fix is to ring the bell at a random moment. Sometimes it's eight steps, sometimes ninety-six, with the short rolls coming up more often."
+show = "five stop flags pop up as bars with height one over N; the first and last pulse as they are named"
+kind = "picture"
+source = "Sec. 3.1, Eq. 5; project page: horizons 8 to 96"
+[[chapter.beat]]
+id = "walls"
+say = "Short rolls make the slopes steep, so marbles arrive quickly. Long rolls raise the walls on the far side, so they don't wander off."
+show = "the landscape reshapes live from one-bell to many-bell; the slope lights on 'steep', the far wall rises on 'raise'"
+kind = "live"
+source = "Fig. 5"
+[[chapter.beat]]
+id = "again"
+say = "Now run it again with the same marbles and the same noise. We go past thirty-two, past ninety-six, and this time the pile holds."
+show = "the counter runs to 96 and beyond; the outline stays on the blue shape and the red bar stays tiny"
+kind = "live"
+source = "illustrative"
+[[chapter.beat]]
+id = "name"
+say = "The data has become an attractor, a place you fall into and don't leave, which is why they call this attractor modeling."
+show = "both valleys glow on 'attractor'; the name writes on above them"
+kind = "picture"
+
+[[chapter]]
+id = "05_results"
+[[chapter.beat]]
+id = "size"
+say = "So does it work on real images? Here's an earlier energy model with 609 million parameters, and here's the smallest new one, with eight million."
+show = "a big circle swells on '609', then a tiny one pops in beside it on 'eight'; areas are to scale"
+kind = "picture"
+source = "Table 1 (TEM-XL/2 609M, AM-Ti/2 8M)"
+[[chapter.beat]]
+id = "small"
+say = "On ImageNet, the little one wins. It scores {3.54|three point five four} against {3.82|three point eight two} on FID, where lower means closer to real photos."
+show = "scores drop under the circles; on 'wins' the tiny circle hops and turns triumphant"
+kind = "picture"
+source = "Table 1"
+[[chapter.beat]]
+id = "scale"
+say = "Scaled up to 460 million it gets down to {1.59|one point five nine}, which beats the well known diffusion model DiT at {2.27|two point two seven}."
+show = "the circles fly into a bar chart; the orange bar shrinks as the model grows; DiT's bar stands beside it"
+kind = "live"
+source = "Table 1 (AM-L/2 459.8M, DiT-XL/2)"
+[[chapter.beat]]
+id = "honest"
+say = "It isn't the best in their table, though. A flow model with an extra training trick gets {1.42|one point four two}, and a one-step generator gets {1.54|one point five four}."
+show = "two grey bars rise beside it, both slightly lower, each on its number"
+kind = "picture"
+source = "Table 1 (SiT-XL/2+REPA, Drifting L/2)"
+
+[[chapter]]
+id = "06_add"
+[[chapter.beat]]
+id = "add"
+say = "But owning a landscape has a perk. If you have a second one, say a slope that favours the right, you can just add the heights."
+show = "a purple second curve draws over the landscape; on 'add' it pours in and the left valley lifts"
+kind = "live"
+source = "Sec. 5, compositional generation"
+[[chapter.beat]]
+id = "both"
+say = "Now the marbles settle only where both landscapes agree, so you can stack one request on top of another."
+show = "marbles roll again and all gather in the right valley"
+kind = "live"
+source = "illustrative"
+[[chapter.beat]]
+id = "clevr"
+say = "It's not magic. Asked to place one object in a scene, it's right 98 percent of the time, with two it's 79, and with three it's about half."
+show = "three bars with one, two and three blocks beneath them; each falls into place on its number"
+kind = "picture"
+source = "Project page, CLEVR: 98.2 / 78.8 / 49.5"
+[[chapter.beat]]
+id = "price"
+say = "And you do have to roll. These images took 64 steps each, while that one-step generator needs exactly one."
+show = "64 orange ticks patter along a row, then a single grey tick lands beneath"
+kind = "picture"
+source = "Table 1, NFE"
+[[chapter.beat]]
+id = "end"
+say = "But remember our marbles. They don't need a clock to tell them when they've arrived, because the ground does that for them."
+show = "the opening landscape returns, marbles roll in, settle and keep jiggling on the data"
+kind = "live"
